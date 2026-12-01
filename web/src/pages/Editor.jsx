@@ -1,16 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, fotoNumista, leerFichero, urlImagen, useAccion, useApp } from '../api'
+import { api, leerFichero, urlImagen, useAccion, useApp } from '../api'
 import { ir } from '../App'
-
-/**
- * Una foto de Numista: primero directa desde Numista y, si el navegador no puede cargarla (Cloudflare a veces
- * bloquea las fotos incrustadas en otra web), a través de la Raspberry.
- */
-function ImagenNumista({ src, ...resto }) {
-  const [viaPi, setViaPi] = useState(false)
-  useEffect(() => setViaPi(false), [src])
-  return <img src={viaPi ? fotoNumista(src) : src} onError={() => setViaPi(true)} {...resto} />
-}
+import Buscador from '../components/Buscador'
 
 const pareceEnlace = (t) => /^\d+$/.test(t.trim()) || /numista\.com/i.test(t)
 
@@ -81,7 +72,9 @@ function BuscarNumista({ alElegir, alSaltar }) {
             {resultados.resultados.map((r) => (
               <li key={r.numista_id}>
                 <button type="button" className="resultado" onClick={() => leerTipo(String(r.numista_id))}>
-                  {r.anverso ? <ImagenNumista src={r.anverso} alt="" loading="lazy" /> : <span className="lamina-sinfoto">Sin foto</span>}
+                  {/* Si Numista no deja ver su foto desde aquí, el hueco queda vacío */}
+                  {r.anverso ? <img src={r.anverso} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
+                    : <span className="lamina-sinfoto">Sin foto</span>}
                   <span><b>{r.titulo}</b><br />{r.emisor}{r.anio_min && `, ${r.anio_min}${r.anio_max && r.anio_max !== r.anio_min ? `–${r.anio_max}` : ''}`}</span>
                 </button>
               </li>
@@ -94,49 +87,25 @@ function BuscarNumista({ alElegir, alSaltar }) {
   )
 }
 
-const OPUESTA = { anverso: 'reverso', reverso: 'anverso' }
-
-/** La foto propia de la otra cara, para cuando no viene de Numista. */
-function SubirOtraCara({ otraCara, setOtraCara }) {
+/** Un hueco para subir la foto de una cara: enseña la nueva si la hay, si no la guardada. */
+function SubirCara({ titulo, ayuda, foto, setFoto, actual, children }) {
   const subir = async (e) => {
     const fichero = e.target.files?.[0]
-    if (fichero) setOtraCara({ tipo: 'fichero', datos: await leerFichero(fichero), nombre: fichero.name })
+    if (fichero) setFoto({ datos: await leerFichero(fichero), nombre: fichero.name })
+    e.target.value = '' // para poder volver a elegir el mismo fichero
   }
+  const vista = foto?.datos || (actual ? urlImagen(actual, true) : null)
   return (
-    <p className="otra-cara">
-      {otraCara && <img src={otraCara.datos} alt="" className="foto-actual" />}
-      <label className="enlace-boton">
-        {otraCara ? `Otra cara: ${otraCara.nombre}. Cambiarla` : 'Subir también la foto de la otra cara'}
+    <div className="cara-bloque">
+      <label className={`cara-opcion${foto ? ' cara-elegida' : ''}`}>
+        {vista ? <img src={vista} alt="" /> : <span className="cara-hueco">Sin foto</span>}
+        <span className="cara-nombre">{titulo}</span>
+        <span className="cara-autor">{foto ? foto.nombre : actual ? 'Pulsa para cambiarla' : 'Pulsa para subirla'}</span>
         <input type="file" accept="image/*" onChange={subir} className="visualmente-oculto" />
       </label>
-      {otraCara && <> <button type="button" className="enlace-boton" onClick={() => setOtraCara(null)}>No subirla</button></>}
-    </p>
-  )
-}
-
-/** Paso 2: anverso, reverso o una foto propia. */
-function ElegirCara({ tipo, cara, setCara }) {
-  const subir = async (e) => {
-    const fichero = e.target.files?.[0]
-    if (fichero) setCara({ tipo: 'fichero', datos: await leerFichero(fichero), nombre: fichero.name })
-  }
-  const caras = [['anverso', 'Anverso'], ['reverso', 'Reverso']].filter(([k]) => tipo?.[k])
-  return (
-    <div className="caras">
-      {caras.map(([k, nombre]) => (
-        <label key={k} className={`cara-opcion${cara?.tipo === k ? ' cara-elegida' : ''}`}>
-          <input type="radio" name="cara" checked={cara?.tipo === k}
-            onChange={() => setCara({ tipo: k, url: tipo[k].imagen })} />
-          <ImagenNumista src={tipo[k].miniatura} alt="" />
-          <span className="cara-nombre">{nombre}</span>
-          {tipo[k].copyright && <span className="cara-autor">Foto: {tipo[k].copyright}</span>}
-        </label>
-      ))}
-      <label className={`cara-opcion cara-subir${cara?.tipo === 'fichero' ? ' cara-elegida' : ''}`}>
-        {cara?.tipo === 'fichero' ? <img src={cara.datos} alt="" /> : <span className="cara-hueco">Tu foto</span>}
-        <span className="cara-nombre">{cara?.tipo === 'fichero' ? cara.nombre : 'Subir una foto'}</span>
-        <input type="file" accept="image/*" onChange={subir} className="visualmente-oculto" />
-      </label>
+      <p className="ayuda">{ayuda}</p>
+      {foto && <button type="button" className="enlace-boton" onClick={() => setFoto(null)}>No subir esta foto</button>}
+      {children}
     </div>
   )
 }
@@ -181,16 +150,19 @@ function Datos({ form, setForm, catalogos }) {
             {catalogos.categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </select>
         </label>
-        <label className="campo">
-          <span className="campo-etiqueta">País o época</span>
-          <select value={form.grupo_id} onChange={set('grupo_id')} required disabled={!form.categoria_id}>
-            <option value="">Elige…</option>
-            {grupos.map((g) => (
-              <option key={g.id} value={g.id}>{g.nombre}{pais(g.pais_id) !== g.nombre ? ` (${pais(g.pais_id)})` : ''}</option>
-            ))}
-            <option value="nuevo">Otro país o época nuevo…</option>
-          </select>
-        </label>
+        {form.categoria_id ? (
+          <Buscador etiqueta="País o época" valor={form.grupo_id} todos="Escribe para buscar…"
+            opciones={[...grupos]
+              .map((g) => ({ valor: g.id, texto: `${g.nombre}${pais(g.pais_id) !== g.nombre ? ` (${pais(g.pais_id)})` : ''}` }))
+              .sort((a, b) => a.texto.localeCompare(b.texto, 'es'))}
+            siempre={[{ valor: 'nuevo', texto: 'Otro país o época nuevo…' }]}
+            alCambiar={(v) => setForm((f) => ({ ...f, grupo_id: v }))} />
+        ) : (
+          <label className="campo">
+            <span className="campo-etiqueta">País o época</span>
+            <select disabled><option>Elige antes la categoría</option></select>
+          </label>
+        )}
       </div>
       {form.grupo_id === 'nuevo' && (
         <div className="campo-doble nuevo-grupo">
@@ -285,8 +257,8 @@ export default function Editor({ id }) {
   const existente = id ? monedas.find((m) => m.id === id) : null
   const [tipo, setTipo] = useState(null) // ficha de Numista
   const [aMano, setAMano] = useState(false)
-  const [cara, setCara] = useState(null)
-  const [otraCara, setOtraCara] = useState(null) // foto propia de la otra cara
+  const [cara, setCara] = useState(null) // foto nueva de la cara principal (la que se ve en la colección)
+  const [otraCara, setOtraCara] = useState(null) // foto nueva de la otra cara, opcional
   const [form, setForm] = useState(() => (existente ? desdeMoneda(existente) : formularioVacio()))
   const [guardando, setGuardando] = useState(false)
 
@@ -296,7 +268,6 @@ export default function Editor({ id }) {
 
   const alElegirTipo = (t) => {
     setTipo(t)
-    setCara(t.anverso ? { tipo: 'anverso', url: t.anverso.imagen } : null)
     const grupo = catalogos.grupos.find((g) => g.id === t.propuesta?.grupo_id)
     setForm({
       ...formularioVacio(),
@@ -343,10 +314,8 @@ export default function Editor({ id }) {
         }
         await recargar()
       }
-      const imagen = cara?.tipo === 'fichero' ? { datos_base64: cara.datos } : cara?.url ? { url: cara.url } : null
-      // La otra cara: la foto subida o, si la principal es de Numista, la cara de Numista que no se eligió
-      const opuesta = tipo?.[OPUESTA[cara?.tipo]]
-      const imagen_otra = otraCara ? { datos_base64: otraCara.datos } : opuesta ? { url: opuesta.imagen } : null
+      const imagen = cara ? { datos_base64: cara.datos } : null
+      const imagen_otra = otraCara ? { datos_base64: otraCara.datos } : null
       const cuerpo = {
         grupo_id: grupoId, titulo: form.titulo.trim(), descripcion: form.descripcion, notas: form.notas,
         es_replica: form.es_replica, numista_id: form.numista_id, enlace: form.enlace,
@@ -384,36 +353,33 @@ export default function Editor({ id }) {
             ) : <BuscarNumista alElegir={alElegirTipo} alSaltar={() => setAMano(true)} />}
           </Paso>
         )}
-        <Paso numero={existente ? 1 : 2} titulo={existente ? 'Foto' : 'La cara que se verá'} activo={Boolean(conDatos)}>
-          {existente && !cara && (
+        <Paso numero={existente ? 1 : 2} titulo="Fotos" activo={Boolean(conDatos)}>
+          {(tipo?.enlace || existente?.enlace) && (
             <p className="ayuda">
-              {existente.imagen && <img className="foto-actual" src={urlImagen(existente.imagen, true)} alt="Foto actual" />}
-              Se queda la foto actual salvo que elijas otra.
+              Descarga las fotos desde{' '}
+              <a href={tipo?.enlace || existente.enlace} target="_blank" rel="noopener noreferrer">su ficha en Numista</a>{' '}
+              (clic derecho en cada foto, «Guardar imagen como…») y súbelas aquí.
             </p>
           )}
-          <ElegirCara tipo={tipo} cara={cara} setCara={setCara} />
-          {tipo?.[OPUESTA[cara?.tipo]] ? (
-            <p className="ayuda">La otra cara de Numista se guarda también, para verla al girar la moneda.</p>
-          ) : <SubirOtraCara otraCara={otraCara} setOtraCara={setOtraCara} />}
-          {existente?.imagen_otra && (
-            <div className="otra-cara">
-              <img className="foto-actual" src={urlImagen(existente.imagen_otra, true)} alt="Otra cara guardada" />
-              <button type="button" className="enlace-boton"
-                onClick={() => accion(() => api(`/monedas/${existente.id}/intercambiar-caras`, { method: 'POST' }), 'Caras intercambiadas')}>
-                Poner esta cara como principal
-              </button>
-              <button type="button" className="enlace-boton"
-                onClick={() => accion(() => api(`/monedas/${existente.id}/imagen-otra`, { method: 'DELETE' }), 'Otra cara quitada')}>
-                Quitar la otra cara
-              </button>
-            </div>
-          )}
-          {existente?.numista_id && !tipo && (
-            <button type="button" className="enlace-boton"
-              onClick={async () => { try { setTipo(await api(`/numista/tipo?ref=${existente.numista_id}`)) } catch (err) { /* el aviso lo da la API */ } }}>
-              Ver las caras en Numista
-            </button>
-          )}
+          <div className="caras">
+            <SubirCara titulo="Cara principal" ayuda="La que se ve en la colección." foto={cara} setFoto={setCara}
+              actual={existente?.imagen} />
+            <SubirCara titulo="Otra cara (opcional)" ayuda="Se ve al girar la moneda en su ficha." foto={otraCara}
+              setFoto={setOtraCara} actual={existente?.imagen_otra}>
+              {existente?.imagen_otra && !otraCara && (
+                <p className="otra-cara">
+                  <button type="button" className="enlace-boton"
+                    onClick={() => accion(() => api(`/monedas/${existente.id}/intercambiar-caras`, { method: 'POST' }), 'Caras intercambiadas')}>
+                    Ponerla como principal
+                  </button>
+                  <button type="button" className="enlace-boton"
+                    onClick={() => accion(() => api(`/monedas/${existente.id}/imagen-otra`, { method: 'DELETE' }), 'Otra cara quitada')}>
+                    Quitarla
+                  </button>
+                </p>
+              )}
+            </SubirCara>
+          </div>
         </Paso>
         <Paso numero={existente ? 2 : 3} titulo="Datos" activo={Boolean(conDatos)}>
           <Datos form={form} setForm={setForm} catalogos={catalogos} />

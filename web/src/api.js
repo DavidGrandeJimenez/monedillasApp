@@ -51,9 +51,6 @@ export async function api(ruta, { method = 'GET', body } = {}) {
   return datos
 }
 
-/** Una foto de Numista a través de la Raspberry (el navegador no siempre puede pedirla directamente). */
-export const fotoNumista = (url) => (url ? `/api/numista/foto?url=${encodeURIComponent(url)}` : null)
-
 export const urlImagen = (nombre, miniatura = false) =>
   nombre ? `/api/imagenes/${nombre}${miniatura ? '-m' : ''}.webp` : null
 

@@ -1909,3 +1909,7 @@ a.barra-fila:hover .barra-nombre {
 .bandera-nueva {
   grid-column: 1 / -1;
 }
+
+.cara-bloque > .ayuda {
+  margin: 6px 0 0;
+}

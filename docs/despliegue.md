@@ -151,8 +151,8 @@ Si el nombre `monedillas` ya está cogido, Pages te dará otro (`monedillas-xyz.
 `DOMINIO_WEB` y vuelve a desplegar (**Deployments → ⋯ → Retry deployment**).
 
 **Comprobación:** abre `https://monedillas.pages.dev` en incógnito: debe verse la portada con la moneda girando.
-Pulsa **Entrar** en el lomo, escribe la contraseña del paso 2 y ve a **Añadir**: pega un enlace de Numista y deben
-salir el anverso y el reverso para elegir.
+Pulsa **Entrar** en el lomo, escribe la contraseña del paso 2 y ve a **Añadir**: pega un enlace de Numista y debe
+rellenarse el título y la descripción. Las fotos se suben a mano (Numista no deja descargarlas desde la Pi).
 
 ## 8. Instalar en el móvil
 

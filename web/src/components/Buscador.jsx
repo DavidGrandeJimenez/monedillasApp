@@ -4,20 +4,21 @@ import { normalizar } from '../datos'
 /**
  * Un desplegable en el que se puede escribir para buscar (combobox de ARIA).
  * opciones: [{ valor, texto, grupo?, nota? }]. Con grupo, la lista lleva encabezados (p. ej. continentes).
- * Se busca sin tildes ni mayúsculas en el texto y en el grupo.
+ * Se busca sin tildes ni mayúsculas en el texto y en el grupo. «siempre»: opciones que salen al final aunque no
+ * casen con lo escrito (p. ej. «Otro país nuevo…»).
  */
-export default function Buscador({ etiqueta, valor, opciones, alCambiar, todos = 'Todos' }) {
+export default function Buscador({ etiqueta, valor, opciones, alCambiar, todos = 'Todos', siempre = [] }) {
   const id = useId()
   const [texto, setTexto] = useState('')
   const [abierto, setAbierto] = useState(false)
   const [activa, setActiva] = useState(0)
   const lista = useRef(null)
-  const elegida = opciones.find((o) => String(o.valor) === String(valor))
+  const elegida = [...opciones, ...siempre].find((o) => String(o.valor) === String(valor))
 
   const visibles = useMemo(() => {
     const q = normalizar(texto)
-    return q ? opciones.filter((o) => normalizar(`${o.texto} ${o.grupo || ''}`).includes(q)) : opciones
-  }, [opciones, texto])
+    return [...(q ? opciones.filter((o) => normalizar(`${o.texto} ${o.grupo || ''}`).includes(q)) : opciones), ...siempre]
+  }, [opciones, siempre, texto])
 
   const elegir = (o) => {
     alCambiar(o ? String(o.valor) : '')
@@ -65,7 +66,7 @@ export default function Buscador({ etiqueta, valor, opciones, alCambiar, todos =
       </div>
       {abierto && (
         <ul className="buscador-lista" id={`${id}-lista`} role="listbox" ref={lista} aria-label={etiqueta}>
-          {visibles.length === 0 && <li className="buscador-nada">Nada con «{texto}»</li>}
+          {visibles.length === siempre.length && <li className="buscador-nada">Nada con «{texto}»</li>}
           {visibles.map((o, i) => {
             const cabecera = o.grupo && o.grupo !== grupoAnterior ? o.grupo : null
             grupoAnterior = o.grupo
