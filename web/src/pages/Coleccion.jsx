@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../api'
 import {
-  FILTROS_VACIOS, ORDENES, busquedaDe, filtrar, filtrosDesde, nombreCeca, monarcasConPais, ordenar, plural,
+  FILTROS_VACIOS, ORDENES, busquedaDe, filtrar, filtrosDesde, nombreCeca, monarcasConPais, ordenarParaVista, plural,
   romano,
 } from '../datos'
 import Buscador from '../components/Buscador'
 import Lamina, { Bandera } from '../components/Lamina'
 
-// Agrupar en entradas solo tiene sentido si el orden mantiene juntas las monedas de cada país
-const ORDENES_CON_ENTRADAS = ['excel', 'categoria', 'pais']
 
 function Campo({ etiqueta, children }) {
   return (
@@ -139,10 +137,13 @@ export default function Coleccion({ busqueda }) {
     window.history.replaceState(null, '', `#/coleccion${busquedaDe(nuevos)}`)
   }
 
-  const lista = useMemo(() => ordenar(filtrar(monedas, filtros), filtros.orden), [monedas, filtros])
+  const lista = useMemo(() => ordenarParaVista(filtrar(monedas, filtros), filtros), [monedas, filtros])
   const ejemplares = lista.reduce((n, m) => n + m.unidades.length, 0)
-  const conEntradas = filtros.vista === 'entradas' && ORDENES_CON_ENTRADAS.includes(filtros.orden)
-  const entradas = useMemo(() => enEntradas(lista, filtros.orden === 'pais'), [lista, filtros.orden])
+  const conEntradas = filtros.vista === 'entradas'
+  // Como en el Excel o por categoría, una entrada por columna del Excel; con los demás órdenes, una por país
+  const porPais = !['excel', 'categoria'].includes(filtros.orden)
+  const entradas = useMemo(() => enEntradas(lista, porPais), [lista, porPais])
+  const banderaPais = useMemo(() => Object.fromEntries(catalogos.paises.map((p) => [p.id, p.bandera])), [catalogos])
   const sufijo = busquedaDe(filtros)
   const primera = lista[0]?.pais.nombre
   const ultima = lista.at(-1)?.pais.nombre
@@ -168,7 +169,6 @@ export default function Coleccion({ busqueda }) {
           <div className="selector" role="group" aria-label="Vista">
             {[['entradas', 'Entradas por país'], ['laminas', 'Solo láminas']].map(([v, t]) => (
               <button key={v} type="button" aria-pressed={filtros.vista === v}
-                disabled={v === 'entradas' && !ORDENES_CON_ENTRADAS.includes(filtros.orden)}
                 onClick={() => cambiar({ ...filtros, vista: v })}>{t}</button>
             ))}
           </div>
@@ -191,14 +191,16 @@ export default function Coleccion({ busqueda }) {
           {conEntradas ? entradas.map((e) => (
             <section key={e.clave} className="entrada" aria-labelledby={`entrada-${e.clave}`}>
               <header className="entrada-cabeza">
-                <Bandera nombre={e.moneda.grupo.bandera} tamano="entrada" />
+                <Bandera nombre={porPais ? banderaPais[e.moneda.pais.id] || e.moneda.grupo.bandera : e.moneda.grupo.bandera}
+                  tamano="entrada" />
                 <div>
                   <h2 id={`entrada-${e.clave}`} className="entrada-nombre">
-                    {filtros.orden === 'pais' ? e.moneda.pais.nombre : e.moneda.grupo.nombre}
+                    {porPais ? e.moneda.pais.nombre : e.moneda.grupo.nombre}
                   </h2>
                   <p className="entrada-def">
-                    {filtros.orden !== 'pais' && e.moneda.grupo.nombre !== e.moneda.pais.nombre && <>{e.moneda.pais.nombre}. </>}
-                    {e.moneda.pais.continente}. {e.moneda.categoria.nombre}.{' '}
+                    {!porPais && e.moneda.grupo.nombre !== e.moneda.pais.nombre && <>{e.moneda.pais.nombre}. </>}
+                    {e.moneda.pais.continente}.{' '}
+                    {[...new Set(e.monedas.map((m) => m.categoria.nombre))].join(', ')}.{' '}
                     {plural(e.monedas.length, 'moneda', 'monedas')}.
                   </p>
                 </div>

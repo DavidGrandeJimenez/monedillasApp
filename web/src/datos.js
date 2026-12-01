@@ -82,6 +82,19 @@ export function ordenar(monedas, orden) {
   return orden === 'recientes' ? lista.reverse() : lista
 }
 
+/** Órdenes que ya dejan juntas las monedas de cada columna del Excel o de cada país. */
+export const ORDENES_AGRUPADOS = ['excel', 'categoria', 'pais']
+
+/**
+ * El orden en que se ven las monedas. En «Entradas por país» con un orden que las desperdiga (año, título,
+ * recientes) se agrupan por país, de la A a la Z, y dentro de cada país siguen el orden elegido.
+ */
+export function ordenarParaVista(monedas, filtros) {
+  const lista = ordenar(monedas, filtros.orden)
+  if (filtros.vista !== 'entradas' || ORDENES_AGRUPADOS.includes(filtros.orden)) return lista
+  return lista.sort((a, b) => comparar(normalizar(a.pais.nombre), normalizar(b.pais.nombre))) // sort es estable
+}
+
 /** "1950 y 1984", "1993, 1995 y 2016" */
 export function listaAnios(unidades) {
   const anios = unidades.map((u) => u.anio ?? '¿?')

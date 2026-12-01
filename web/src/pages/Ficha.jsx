@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { api, useAccion, useApp } from '../api'
-import { filtrar, filtrosDesde, nombreCeca, ordenar, plural, romano, siglo } from '../datos'
+import { filtrar, filtrosDesde, nombreCeca, ordenarParaVista, plural, romano, siglo } from '../datos'
 import { ir } from '../App'
 import Moneda3D from '../components/Moneda3D'
 import { Bandera } from '../components/Lamina'
@@ -13,7 +13,7 @@ export default function Ficha({ id, busqueda }) {
   // Anterior y siguiente dentro de la misma lista desde la que se llegó (con sus filtros y orden)
   const lista = useMemo(() => {
     const f = filtrosDesde(busqueda)
-    return ordenar(filtrar(monedas, f), f.orden)
+    return ordenarParaVista(filtrar(monedas, f), f)
   }, [monedas, busqueda])
   const posicion = lista.findIndex((m) => m.id === id)
   const moneda = monedas.find((m) => m.id === id)
