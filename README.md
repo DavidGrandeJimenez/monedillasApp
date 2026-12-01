@@ -91,3 +91,10 @@ Páginas:
 - **Añadir / editar** (con sesión): se pega el enlace de Numista o se busca, se elige el anverso, el reverso o una foto propia, y se completan los datos y los ejemplares.
 
 Todo en Times New Roman. Tiene modo nocturno y respeta «reducir movimiento».
+
+## Despliegue
+
+En la Raspberry Pi (API, base de datos y fotos, con copia diaria y actualización automática desde GitHub) y en
+Cloudflare Pages (la web). Paso a paso en [docs/despliegue.md](docs/despliegue.md).
+
+Para comprobar la clave de Numista: `venv/bin/python -m monedas.numista <número o enlace de Numista> "texto"`.

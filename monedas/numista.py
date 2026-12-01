@@ -160,3 +160,42 @@ def descargar_imagen(url: str, cliente: httpx.Client | None = None) -> bytes:
     if r.status_code != 200 or len(r.content) > MAX_IMAGEN:
         raise ErrorNumista(f"No se pudo descargar la imagen ({r.status_code})")
     return r.content
+
+
+def _comprobar(argv=None) -> int:
+    """Comprueba la clave y que se leen bien los campos: python -m monedas.numista <enlace o número de Numista>.
+
+    Gasta una consulta (dos con la búsqueda) de la cuota. Avisa de los campos que llegan vacíos: si son muchos,
+    Numista ha cambiado los nombres y hay que ajustar tipo() y buscar().
+    """
+    import sys
+
+    from dotenv import load_dotenv
+
+    from monedas import db
+
+    load_dotenv()
+    argv = sys.argv[1:] if argv is None else argv
+    if not argv:
+        print("Uso: python -m monedas.numista <enlace o número de Numista> [texto para buscar]")
+        return 2
+    conn = db.conectar()
+    try:
+        t = tipo(conn, argv[0])
+    except (ErrorNumista, LookupError, ValueError) as e:
+        print(f"Error: {e}")
+        return 1
+    print(json.dumps({k: v for k, v in t.items() if k != "propuesta"}, ensure_ascii=False, indent=2))
+    vacios = [k for k in ("titulo", "emisor", "anio_min", "anverso", "reverso") if not t.get(k)]
+    vacios += [f"{k}.miniatura" for k in ("anverso", "reverso") if t.get(k) and not t[k].get("miniatura")]
+    if len(argv) > 1:
+        r = buscar(conn, " ".join(argv[1:]))
+        print(f"\nBúsqueda «{' '.join(argv[1:])}»: {r['total']} resultados; el primero: {r['resultados'][:1]}")
+        if r["resultados"] and not r["resultados"][0]["titulo"]:
+            vacios.append("buscar.titulo")
+    print("\nTodo en orden." if not vacios else f"\nCampos vacíos: {', '.join(vacios)}. Revisa monedas/numista.py.")
+    return 0 if not vacios else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(_comprobar())

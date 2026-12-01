@@ -1,0 +1,20 @@
+[Unit]
+Description=Monedillas - API
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+OnFailure=monedillas-fallo@monedillas-api.service
+
+[Service]
+User=daviduser
+WorkingDirectory=/home/daviduser/projects/monedillas
+EnvironmentFile=/home/daviduser/projects/monedillas/.env
+# Solo escucha en local: desde fuera se llega por Tailscale Funnel en el puerto 10000 (docs/despliegue.md)
+ExecStart=/home/daviduser/projects/monedillas/venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8002
+ExecStopPost=/home/daviduser/projects/monedillas/deploy/notificar.sh caida monedillas-api
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

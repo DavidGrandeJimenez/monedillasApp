@@ -1,0 +1,9 @@
+[Unit]
+Description=Monedillas - copia de seguridad de la base de datos y las fotos
+
+[Service]
+Type=oneshot
+User=daviduser
+WorkingDirectory=/home/daviduser/projects/monedillas
+EnvironmentFile=/home/daviduser/projects/monedillas/.env
+ExecStart=/home/daviduser/projects/monedillas/deploy/backup.sh

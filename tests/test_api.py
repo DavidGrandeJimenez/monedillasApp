@@ -272,3 +272,9 @@ def test_numista_sin_clave_o_enlace_raro(con_sesion, monkeypatch):
     monkeypatch.delenv("NUMISTA_API_KEY", raising=False)
     assert con_sesion.get("/api/numista/tipo", params={"ref": "300"}).status_code == 502
     assert con_sesion.get("/api/numista/tipo", params={"ref": "https://google.com"}).status_code == 409
+
+
+def test_comprobar_numista_desde_la_consola(anonimo, numista_falso, capsys):
+    assert numista._comprobar(["https://es.numista.com/catalogue/pieces300.html", "mark"]) == 0
+    salida = capsys.readouterr().out
+    assert "1 Mark" in salida and "Todo en orden." in salida
