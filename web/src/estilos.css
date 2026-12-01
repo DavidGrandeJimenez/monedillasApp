@@ -121,10 +121,14 @@ h3 {
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh; /* la altura visible de verdad, sin barras del navegador */
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 18px 0;
+  /* Todo el lomo se ajusta a la altura de la ventana; solo si no cabe ni así, se desplaza */
+  padding: clamp(6px, 2vh, 18px) 0;
+  overflow-y: auto;
+  scrollbar-width: none;
   color: var(--oro-claro);
   background:
     linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(255, 220, 180, 0.1) 32%, rgba(0, 0, 0, 0.05) 60%, rgba(0, 0, 0, 0.5)),
@@ -170,9 +174,10 @@ h3 {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-variant: small-caps;
-  letter-spacing: 0.12em;
-  font-size: 1.02rem;
-  padding: 10px 0;
+  letter-spacing: 0.1em;
+  font-size: clamp(0.78rem, 2.1vh, 1.02rem);
+  padding: clamp(3px, 1vh, 10px) 0;
+  white-space: nowrap;
 }
 
 .lomo li a:hover,
@@ -188,10 +193,11 @@ h3 {
 .lomo-titulo {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 1.55rem;
+  font-size: clamp(1.05rem, 3.2vh, 1.55rem);
   font-variant: small-caps;
-  letter-spacing: 0.16em;
-  padding: 14px 0 18px;
+  letter-spacing: 0.14em;
+  padding: clamp(4px, 1.4vh, 14px) 0 clamp(6px, 1.8vh, 18px);
+  flex: none;
   color: #ecd38d;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
 }
@@ -201,7 +207,8 @@ h3 {
   font-style: italic;
   opacity: 0.85;
   text-align: center;
-  padding: 8px 4px 0;
+  padding: clamp(2px, 0.8vh, 8px) 4px 0;
+  flex: none;
 }
 
 .hoja {
@@ -1652,6 +1659,33 @@ a.barra-fila:hover .barra-nombre {
   }
 }
 
+/* Ventanas bajas (portátil con la barra de tareas, ventana a media pantalla): lomo más compacto */
+@media (min-width: 721px) and (max-height: 760px) {
+  .lomo li {
+    border-top-width: 5px;
+  }
+
+  .lomo li:last-child {
+    border-bottom-width: 5px;
+  }
+
+  .lomo li a {
+    font-size: clamp(0.7rem, 1.9vh, 0.9rem);
+    letter-spacing: 0.04em;
+    padding: 2px 0;
+  }
+
+  .lomo-titulo {
+    font-size: clamp(0.95rem, 2.8vh, 1.2rem);
+    letter-spacing: 0.08em;
+  }
+
+  .lomo-sesion {
+    font-size: 0.72rem;
+    line-height: 1.15;
+  }
+}
+
 /* En el móvil el lomo pasa a ser una barra inferior de piel */
 @media (max-width: 720px) {
   html {
@@ -1669,6 +1703,7 @@ a.barra-fila:hover .barra-nombre {
     left: 0;
     right: 0;
     height: auto;
+    overflow: visible;
     flex-direction: row;
     padding: 0 6px env(safe-area-inset-bottom);
     background:
@@ -1703,6 +1738,7 @@ a.barra-fila:hover .barra-nombre {
     font-size: 0.86rem;
     padding: 13px 2px;
     letter-spacing: 0.06em;
+    white-space: normal;
   }
 
   .hoja {
