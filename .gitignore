@@ -4,3 +4,6 @@ __pycache__/
 data/
 informe*.html
 informe*.txt
+.env
+*.db
+*.db-*

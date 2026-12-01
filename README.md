@@ -33,3 +33,26 @@ venv/Scripts/python -m monedas.importar_excel "C:/Users/davis/Downloads/Monedill
 | Notas | Un texto sin año, enlace ni foto ("Réplica de la FNMT") se guarda como nota de la moneda de encima. |
 | Monarca | Por unidad, según su año y el país (`monedas/historia.py`): Japón, Dinamarca, Suecia, Noruega, Nederland, UK, UK Ultramar, Imperio Alemán, Imperio Austrohúngaro, Chipre, Reino de Grecia, Reino de Italia, Mónaco y toda la pestaña España. En un año de cambio de reinado desempata el nombre escrito en la moneda, en la columna o el último nombrado más arriba. Si el nombre escrito no cuadra con el año, sale un aviso. Repúblicas y Franco: sin monarca. |
 | Ceca | Por unidad, la letra de las monedas alemanas y de EE. UU.: la pegada al año ("1950 F y 1984 J") o la que va antes del paréntesis ("2 pfennig F (1962 y 1963)"). Sin letra se queda vacía (en EE. UU. suele ser Filadelfia, pero no se supone). |
+
+## API
+
+FastAPI en `api/main.py`; la lógica está en `monedas/coleccion.py` y el cliente de Numista en `monedas/numista.py`.
+
+```bash
+# En el PC: sin clave ni sesión, documentación en http://127.0.0.1:8002/api/docs
+MONEDAS_DESARROLLO=1 venv/Scripts/python -m uvicorn api.main:app --reload --port 8002
+```
+
+| Ruta | Para qué |
+|---|---|
+| `GET /api/monedas` | Listado con filtros `categoria`, `pais`, `grupo`, `continente`, `siglo`, `anio_desde`, `anio_hasta`, `monarca`, `ceca`, `q`, `replicas` y `orden` (`excel`, `anio`, `pais`, `categoria`, `titulo`, `recientes`) + `desc`. Los filtros de ejemplar los tiene que cumplir un mismo ejemplar. La búsqueda ignora tildes. |
+| `GET /api/monedas/{id}` | Ficha |
+| `GET /api/catalogos` | Categorías, grupos, países (con bandera y recuentos), continentes, monarcas, cecas, siglos, años |
+| `GET /api/estadisticas` | Totales y recuentos por continente, país, categoría, siglo, década, monarca y ceca |
+| `GET /api/imagenes/{hash}[-m].webp` | Fotos y banderas (caché permanente) |
+| `POST /api/sesion` | Contraseña → token de 30 días. 5 fallos en 15 min desde una IP la bloquean |
+| `POST/PUT/DELETE /api/monedas…`, `PUT …/imagen`, `POST/PUT /api/grupos…`, `PUT /api/paises/{id}`, `POST /api/categorias` | Cambios (con sesión). Al guardar, el monarca y el nombre de la ceca se calculan como en el importador |
+| `GET /api/numista/buscar?q=`, `GET /api/numista/tipo?ref=<url o número>` | Numista (con sesión), con caché de 30 días |
+
+Seguridad: todas las rutas salvo `/api/salud` exigen `X-Api-Key` (solo la conoce la función de Cloudflare Pages);
+escribir exige además `Authorization: Bearer <token>`. Ver `.env.example`.
