@@ -278,3 +278,10 @@ def test_comprobar_numista_desde_la_consola(anonimo, numista_falso, capsys):
     assert numista._comprobar(["https://es.numista.com/catalogue/pieces300.html", "mark"]) == 0
     salida = capsys.readouterr().out
     assert "1 Mark" in salida and "Todo en orden." in salida
+
+
+def test_propuesta_sin_las_fechas_del_emisor(anonimo):
+    conn = db.conectar()
+    alemania = conn.execute("SELECT id FROM paises WHERE nombre = 'Alemania'").fetchone()["id"]
+    assert numista._propuesta(conn, "Alemania (1871-1948)")["pais_id"] == alemania
+    assert numista._propuesta(conn, "Alemania")["pais_id"] == alemania

@@ -131,7 +131,8 @@ def _propuesta(conn, emisor: str | None) -> dict:
     """El grupo de la colección que mejor encaja con el emisor: el de su país con más monedas."""
     if not emisor:
         return {"pais_id": None, "grupo_id": None}
-    objetivo = normalizar(emisor)
+    # Numista añade a veces las fechas del emisor: «Alemania (1871-1948)»
+    objetivo = normalizar(re.sub(r"\s*\([^)]*\)\s*$", "", emisor))
     pais = next((p for p in conn.execute("SELECT id, nombre FROM paises") if normalizar(p["nombre"]) == objetivo), None)
     grupo = None
     if pais:
