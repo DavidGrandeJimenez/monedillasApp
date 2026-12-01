@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../api'
-import { FILTROS_VACIOS, ORDENES, busquedaDe, filtrar, filtrosDesde, nombreCeca, ordenar, plural, romano } from '../datos'
+import {
+  FILTROS_VACIOS, ORDENES, busquedaDe, filtrar, filtrosDesde, nombreCeca, monarcasConPais, ordenar, plural,
+  romano,
+} from '../datos'
+import Buscador from '../components/Buscador'
 import Lamina, { Bandera } from '../components/Lamina'
 
 // Agrupar en entradas solo tiene sentido si el orden mantiene juntas las monedas de cada país
@@ -15,13 +19,20 @@ function Campo({ etiqueta, children }) {
   )
 }
 
-function Indice({ filtros, cambiar, catalogos, abierto, setAbierto }) {
+function Indice({ filtros, cambiar, catalogos, monedas, abierto, setAbierto }) {
   const set = (clave) => (e) => cambiar({ ...filtros, [clave]: e.target.value })
-  const porContinente = useMemo(() => {
-    const grupos = {}
-    for (const p of catalogos.paises) (grupos[p.continente || 'Sin continente'] ||= []).push(p)
-    return grupos
-  }, [catalogos])
+  const poner = (clave) => (valor) => cambiar({ ...filtros, [clave]: valor })
+  const opciones = useMemo(() => {
+    const continentes = catalogos.continentes
+    return {
+      paises: [...catalogos.paises]
+        .sort((a, b) => continentes.indexOf(a.continente) - continentes.indexOf(b.continente)
+          || a.nombre.localeCompare(b.nombre, 'es'))
+        .map((p) => ({ valor: p.id, texto: p.nombre, grupo: p.continente || 'Sin continente', nota: p.unidades })),
+      monarcas: monarcasConPais(monedas).map((m) => ({ valor: m.nombre, texto: m.nombre, nota: m.unidades })),
+      cecas: catalogos.cecas.map((c) => ({ valor: c.nombre, texto: nombreCeca(c.nombre, c.letra), nota: c.unidades })),
+    }
+  }, [catalogos, monedas])
   const activos = Object.entries(filtros).filter(
     ([k, v]) => !['orden', 'vista'].includes(k) && v !== FILTROS_VACIOS[k],
   ).length
@@ -52,16 +63,7 @@ function Indice({ filtros, cambiar, catalogos, abierto, setAbierto }) {
             {catalogos.continentes.map((c) => <option key={c}>{c}</option>)}
           </select>
         </Campo>
-        <Campo etiqueta="País">
-          <select value={filtros.pais} onChange={set('pais')}>
-            <option value="">Todos</option>
-            {Object.entries(porContinente).map(([continente, paises]) => (
-              <optgroup key={continente} label={continente}>
-                {paises.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </Campo>
+        <Buscador etiqueta="País" valor={filtros.pais} opciones={opciones.paises} alCambiar={poner('pais')} />
         <Campo etiqueta="Siglo">
           <select value={filtros.siglo} onChange={set('siglo')}>
             <option value="">Todos</option>
@@ -78,18 +80,8 @@ function Indice({ filtros, cambiar, catalogos, abierto, setAbierto }) {
               placeholder={catalogos.anios.max} min="1" max="2100" />
           </Campo>
         </div>
-        <Campo etiqueta="Monarca">
-          <select value={filtros.monarca} onChange={set('monarca')}>
-            <option value="">Todos</option>
-            {catalogos.monarcas.map((m) => <option key={m.nombre}>{m.nombre}</option>)}
-          </select>
-        </Campo>
-        <Campo etiqueta="Ceca">
-          <select value={filtros.ceca} onChange={set('ceca')}>
-            <option value="">Todas</option>
-            {catalogos.cecas.map((c) => <option key={c.nombre} value={c.nombre}>{nombreCeca(c.nombre, c.letra)}</option>)}
-          </select>
-        </Campo>
+        <Buscador etiqueta="Monarca" valor={filtros.monarca} opciones={opciones.monarcas} alCambiar={poner('monarca')} />
+        <Buscador etiqueta="Ceca" valor={filtros.ceca} opciones={opciones.cecas} alCambiar={poner('ceca')} todos="Todas" />
         <label className="casilla">
           <input
             type="checkbox"
@@ -173,7 +165,7 @@ export default function Coleccion({ busqueda }) {
       </header>
 
       <div className="coleccion">
-        <Indice filtros={filtros} cambiar={cambiar} catalogos={catalogos}
+        <Indice filtros={filtros} cambiar={cambiar} catalogos={catalogos} monedas={monedas}
           abierto={indiceAbierto} setAbierto={setIndiceAbierto} />
         <div className="coleccion-cuerpo">
           {!lista.length && (

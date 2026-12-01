@@ -1809,3 +1809,99 @@ a.barra-fila:hover .barra-nombre {
 .otra-cara label {
   cursor: pointer;
 }
+
+/* ---------------------------------------------------------------- desplegable con búsqueda */
+
+.buscador {
+  position: relative;
+}
+
+.buscador-caja {
+  position: relative;
+}
+
+.buscador-caja input {
+  padding-right: 26px;
+}
+
+.buscador-caja input::placeholder {
+  color: var(--tinta);
+}
+
+.buscador-caja input[aria-expanded="true"]::placeholder {
+  color: var(--tinta-suave);
+  font-style: italic;
+}
+
+.buscador-quitar {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--tinta-suave);
+  background: none;
+  border: 0;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.buscador-quitar:hover {
+  color: var(--tinta);
+}
+
+.buscador-lista {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: 100%;
+  max-height: 18rem;
+  overflow-y: auto;
+  margin: 2px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--papel);
+  border: 1px solid var(--tinta-suave);
+  box-shadow: 0 10px 24px var(--sombra);
+}
+
+.buscador-grupo {
+  padding: 8px 10px 2px;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  font-size: var(--t-pie);
+  color: var(--tinta-suave);
+}
+
+.buscador-opcion {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: var(--t-chico);
+}
+
+.buscador-activa {
+  background: var(--tinta);
+  color: var(--papel);
+}
+
+.buscador-opcion[aria-selected="true"] {
+  font-weight: bold;
+}
+
+.buscador-nota {
+  font-style: italic;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.buscador-nada {
+  padding: 6px 10px;
+  font-style: italic;
+  color: var(--tinta-suave);
+}

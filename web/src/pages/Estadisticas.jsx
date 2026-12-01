@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../api'
-import { nombreCeca, normalizar, romano, siglo } from '../datos'
+import { monarcaDe, nombreCeca, normalizar, romano, siglo } from '../datos'
 import { Barras, Columnas } from '../components/Graficas'
 import Lamina from '../components/Lamina'
 
@@ -52,7 +52,7 @@ export default function Estadisticas() {
       paises: ranking(contar(monedas, (m) => m.pais.nombre, medida), undefined, (k) => `#/coleccion?pais=${paisId[k]}`),
       categorias: ranking(contar(monedas, (m) => m.categoria.nombre, medida), undefined,
         (k) => `#/coleccion?categoria=${catId[k]}`),
-      monarcas: ranking(contar(monedas, (_, u) => u.monarca, medida), undefined,
+      monarcas: ranking(contar(monedas, (m, u) => (u.monarca ? monarcaDe(u, m) : null), medida), undefined,
         (k) => `#/coleccion?monarca=${q(k)}&orden=anio&vista=laminas`),
       cecas: ranking(contar(monedas, (_, u) => u.ceca_nombre, medida), (k) => nombreCeca(k, letraCeca[k]),
         (k) => `#/coleccion?ceca=${q(k)}&orden=anio&vista=laminas`),

@@ -40,18 +40,18 @@ export function filtrar(monedas, f) {
   const num = (v) => (v === '' || v == null ? null : Number(v))
   const [cat, pais, sig, desde, hasta] = [num(f.categoria), num(f.pais), num(f.siglo), num(f.desde), num(f.hasta)]
   const porEjemplar = sig != null || desde != null || hasta != null || f.monarca || f.ceca
-  const ejemplarVale = (u) =>
+  const ejemplarVale = (u, m) =>
     (sig == null || siglo(u.anio) === sig)
     && (desde == null || (u.anio != null && u.anio >= desde))
     && (hasta == null || (u.anio != null && u.anio <= hasta))
-    && (!f.monarca || u.monarca === f.monarca)
+    && (!f.monarca || monarcaDe(u, m) === f.monarca || u.monarca === f.monarca)
     && (!f.ceca || u.ceca_nombre === f.ceca)
   return monedas.filter((m) =>
     (cat == null || m.categoria.id === cat)
     && (pais == null || m.pais.id === pais)
     && (!f.continente || m.pais.continente === f.continente)
     && (f.replicas !== '0' || !m.es_replica)
-    && (!porEjemplar || m.unidades.some(ejemplarVale))
+    && (!porEjemplar || m.unidades.some((u) => ejemplarVale(u, m)))
     && (!palabras.length || palabras.every((p) => textoBusqueda(m).includes(p))))
 }
 
@@ -88,6 +88,27 @@ export function listaAnios(unidades) {
 
 /** La ceca con su letra, como va en la moneda: «Frankfurt (F)». */
 export const nombreCeca = (nombre, letra) => (letra && nombre && nombre !== letra ? `${nombre} (${letra})` : nombre || letra)
+
+/** «Juan Carlos I (España)»; si el nombre ya lleva paréntesis, el país va dentro: «Hirohito (era Shōwa, Japón)». */
+export function nombreMonarca(nombre, pais) {
+  if (!nombre || !pais) return nombre
+  return nombre.endsWith(')') ? `${nombre.slice(0, -1)}, ${pais})` : `${nombre} (${pais})`
+}
+
+/**
+ * El monarca de un ejemplar con el país de la moneda. Es lo que se filtra y se cuenta: así Isabel II de España
+ * y la del Reino Unido, que se llaman igual, quedan separadas.
+ */
+export const monarcaDe = (u, m) => nombreMonarca(u.monarca, m.pais.nombre)
+
+/** [{ nombre: 'Juan Carlos I (España)', unidades }] ordenados por nombre. */
+export function monarcasConPais(monedas) {
+  const cuentas = new Map()
+  for (const m of monedas) {
+    for (const u of m.unidades) if (u.monarca) cuentas.set(monarcaDe(u, m), (cuentas.get(monarcaDe(u, m)) || 0) + 1)
+  }
+  return [...cuentas].map(([nombre, unidades]) => ({ nombre, unidades })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+}
 
 export const plural = (n, uno, varios) => `${n.toLocaleString('es-ES')} ${n === 1 ? uno : varios}`
 

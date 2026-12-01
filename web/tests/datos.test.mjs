@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { FILTROS_VACIOS, filtrar, monarcasConPais, nombreCeca, nombreMonarca } from '../src/datos.js'
+
+const moneda = (id, pais, monarca, anio) => ({
+  id, titulo: `m${id}`, es_replica: false, categoria: { id: 1, nombre: 'C' }, grupo: { nombre: pais },
+  pais: { id, nombre: pais, continente: 'Europa' }, unidades: [{ anio, monarca, ceca: null, ceca_nombre: null }],
+})
+const monedas = [moneda(1, 'España', 'Isabel II', 1868), moneda(2, 'Reino Unido', 'Isabel II', 1971),
+  moneda(3, 'Japón', 'Hirohito (era Shōwa)', 1950)]
+
+test('el monarca lleva su país y los homónimos no se mezclan', () => {
+  assert.deepEqual(monarcasConPais(monedas).map((m) => m.nombre),
+    ['Hirohito (era Shōwa, Japón)', 'Isabel II (España)', 'Isabel II (Reino Unido)'])
+  const solo = (monarca) => filtrar(monedas, { ...FILTROS_VACIOS, monarca }).map((m) => m.id)
+  assert.deepEqual(solo('Isabel II (España)'), [1])
+  assert.deepEqual(solo('Hirohito (era Shōwa, Japón)'), [3])
+  assert.deepEqual(solo('Isabel II'), [1, 2]) // enlaces antiguos, sin país
+  assert.equal(nombreMonarca('Olav V', 'Noruega'), 'Olav V (Noruega)')
+})
+
+test('la ceca lleva su letra', () => {
+  assert.equal(nombreCeca('Frankfurt', 'C'), 'Frankfurt (C)')
+  assert.equal(nombreCeca(null, 'X'), 'X')
+})
