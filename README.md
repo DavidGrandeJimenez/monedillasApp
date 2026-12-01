@@ -84,7 +84,7 @@ npm run build
 Páginas:
 
 - **Portada:** una moneda al azar que gira y los tomos de cada categoría.
-- **Colección:** índice de filtros (categoría, continente, país, siglo, años, monarca, ceca, réplicas). Se ve como entradas por país o como láminas sueltas.
+- **Colección:** índice de filtros (categoría, continente, país, siglo, años, monarca, ceca, réplicas). Se ve como entradas por país o como láminas sueltas. Con sesión, cada entrada tiene «Editar nombre»: cambia su nombre, el país en el que se cuenta (p. ej. meter «Prusia» en Alemania) y el nombre del país.
 - **Ficha:** la moneda en 3D (se arrastra para girarla; al pulsarla se ve un reverso grabado con sus datos), sus ejemplares y el enlace a Numista.
 - **Países:** índice de la A a la Z por continente.
 - **Estadísticas:** cifras y gráficas por continente, siglo, década, país, categoría, monarca y ceca. Cada una se puede ver como tabla (la de monarcas sale como tabla de entrada) y cuenta ejemplares o monedas distintas.

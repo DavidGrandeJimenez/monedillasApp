@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useApp } from '../api'
+import { api, useAccion, useApp } from '../api'
 import {
   FILTROS_VACIOS, ORDENES, busquedaDe, filtrar, filtrosDesde, nombreCeca, monarcasConPais, ordenarParaVista, plural,
   romano,
@@ -110,6 +110,61 @@ function Indice({ filtros, cambiar, catalogos, monedas, abierto, setAbierto }) {
   )
 }
 
+/**
+ * Con sesión, cambia el nombre de una entrada y el país en el que se cuenta. Una entrada es una columna del Excel
+ * (grupo: «Alemania Occidental», «RDA»...) y varias pueden ir dentro del mismo país («Alemania»).
+ */
+function EditarEntrada({ moneda, porPais, catalogos, cerrar }) {
+  const accion = useAccion()
+  const { grupo, pais } = moneda
+  const [nombre, setNombre] = useState(grupo.nombre)
+  const [paisId, setPaisId] = useState(String(pais.id))
+  const [nombrePais, setNombrePais] = useState(pais.nombre)
+  const paises = useMemo(
+    () => [...catalogos.paises].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), [catalogos])
+  const cambiaPais = paisId !== String(pais.id)
+
+  const guardar = async (e) => {
+    e.preventDefault()
+    const hecho = await accion(async () => {
+      if (!porPais && (nombre.trim() !== grupo.nombre || cambiaPais)) {
+        await api(`/grupos/${grupo.id}`, { method: 'PUT', body: { nombre: nombre.trim(), pais_id: Number(paisId) } })
+      }
+      if (!cambiaPais && nombrePais.trim() !== pais.nombre) {
+        await api(`/paises/${pais.id}`, { method: 'PUT', body: { nombre: nombrePais.trim(), continente: pais.continente } })
+      }
+      return true
+    }, 'Cambios guardados')
+    if (hecho) cerrar()
+  }
+
+  return (
+    <form className="entrada-editar" onSubmit={guardar}>
+      {!porPais && (
+        <>
+          <Campo etiqueta="Nombre de esta entrada">
+            <input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={100} />
+          </Campo>
+          <Campo etiqueta="Se cuenta dentro del país">
+            <select value={paisId} onChange={(e) => setPaisId(e.target.value)}>
+              {paises.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            </select>
+          </Campo>
+        </>
+      )}
+      <Campo etiqueta="Nombre del país">
+        <input value={cambiaPais ? paises.find((p) => String(p.id) === paisId)?.nombre : nombrePais}
+          onChange={(e) => setNombrePais(e.target.value)} required maxLength={100} disabled={cambiaPais}
+          title={cambiaPais ? 'Al cambiar de país, guarda primero y luego renombra el país si hace falta' : undefined} />
+      </Campo>
+      <div className="entrada-editar-botones">
+        <button type="submit" className="boton">Guardar</button>
+        <button type="button" className="enlace-boton" onClick={cerrar}>Cancelar</button>
+      </div>
+    </form>
+  )
+}
+
 /** Agrupa monedas seguidas del mismo grupo (columna del Excel) en entradas de enciclopedia. */
 function enEntradas(monedas, porPais) {
   const entradas = []
@@ -123,7 +178,8 @@ function enEntradas(monedas, porPais) {
 }
 
 export default function Coleccion({ busqueda }) {
-  const { monedas, catalogos } = useApp()
+  const { monedas, catalogos, conSesion } = useApp()
+  const [editando, setEditando] = useState(null)
   const [filtros, setFiltros] = useState(() => filtrosDesde(busqueda))
   const [indiceAbierto, setIndiceAbierto] = useState(false)
 
@@ -193,7 +249,7 @@ export default function Coleccion({ busqueda }) {
               <header className="entrada-cabeza">
                 <Bandera nombre={porPais ? banderaPais[e.moneda.pais.id] || e.moneda.grupo.bandera : e.moneda.grupo.bandera}
                   tamano="entrada" />
-                <div>
+                <div className="entrada-texto">
                   <h2 id={`entrada-${e.clave}`} className="entrada-nombre">
                     {porPais ? e.moneda.pais.nombre : e.moneda.grupo.nombre}
                   </h2>
@@ -204,7 +260,15 @@ export default function Coleccion({ busqueda }) {
                     {plural(e.monedas.length, 'moneda', 'monedas')}.
                   </p>
                 </div>
+                {conSesion && editando !== e.clave && (
+                  <button type="button" className="enlace-boton entrada-editar-abrir" onClick={() => setEditando(e.clave)}>
+                    Editar nombre
+                  </button>
+                )}
               </header>
+              {editando === e.clave && (
+                <EditarEntrada moneda={e.moneda} porPais={porPais} catalogos={catalogos} cerrar={() => setEditando(null)} />
+              )}
               <div className="laminas">
                 {e.monedas.map((m) => <Lamina key={m.id} moneda={m} busqueda={sufijo} />)}
               </div>

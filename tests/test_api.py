@@ -211,6 +211,19 @@ def test_grupo_y_pais_nuevos(con_sesion):
     assert r.json()["pais_id"] == next(p["id"] for p in paises if p["nombre"] == "Alemania")
 
 
+def test_mover_entrada_de_pais_y_renombrar_pais(con_sesion):
+    cat = con_sesion.get("/api/catalogos").json()
+    pais = {p["nombre"]: p for p in cat["paises"]}
+    italia = next(g for g in cat["grupos"] if g["pais_id"] == pais["Italia"]["id"])
+    r = con_sesion.put(f"/api/grupos/{italia['id']}", json={"nombre": "Prusia", "pais_id": pais["Alemania"]["id"]})
+    assert r.status_code == 200 and r.json()["pais_id"] == pais["Alemania"]["id"]
+    # Un nombre de país que ya existe no se repite
+    r = con_sesion.put(f"/api/paises/{pais['Italia']['id']}", json={"nombre": "alemania", "continente": "Europa"})
+    assert r.status_code == 409
+    r = con_sesion.put(f"/api/paises/{pais['Alemania']['id']}", json={"nombre": "Deutschland", "continente": "Europa"})
+    assert r.json()["nombre"] == "Deutschland"
+
+
 # ---------------------------------------------------------------- Numista
 
 TIPO = {

@@ -878,6 +878,32 @@ h3 {
   line-height: 1.15;
 }
 
+.entrada-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.entrada-editar-abrir {
+  align-self: flex-start;
+  font-size: var(--t-pie);
+}
+
+.entrada-editar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 12px 20px;
+  align-items: end;
+  margin: -6px 0 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--filete);
+}
+
+.entrada-editar-botones {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
 .entrada-def {
   margin: 2px 0 0;
   font-style: italic;

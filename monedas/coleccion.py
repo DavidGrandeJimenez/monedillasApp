@@ -397,6 +397,9 @@ def actualizar_pais(conn, pais_id: int, nombre: str, continente: str | None) -> 
         raise ValueError(f"Continente no válido: {', '.join(CONTINENTES)}")
     if not conn.execute("SELECT 1 FROM paises WHERE id = ?", (pais_id,)).fetchone():
         raise LookupError("Ese país no existe")
+    for fila in conn.execute("SELECT id, nombre FROM paises WHERE id != ?", (pais_id,)):
+        if normalizar(fila["nombre"]) == normalizar(nombre):
+            raise ValueError(f"Ya hay un país que se llama {fila['nombre']}: para juntarlos, mueve sus entradas a ese país")
     with conn:
         conn.execute("UPDATE paises SET nombre = ?, continente = ? WHERE id = ?", (nombre.strip(), continente, pais_id))
     return dict(conn.execute("SELECT * FROM paises WHERE id = ?", (pais_id,)).fetchone())
