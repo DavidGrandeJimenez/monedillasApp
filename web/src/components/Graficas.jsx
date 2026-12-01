@@ -30,8 +30,8 @@ function Tabla({ filas, medida, id }) {
 }
 
 /** Barras horizontales ordenadas: para categorías con nombres largos (países, monarcas...). */
-export function Barras({ titulo, filas, medida, limite }) {
-  const [tabla, setTabla] = useState(false)
+export function Barras({ titulo, filas, medida, limite, enTabla = false }) {
+  const [tabla, setTabla] = useState(enTabla)
   const [todas, setTodas] = useState(false)
   const id = useId()
   const visibles = limite && !todas ? filas.slice(0, limite) : filas

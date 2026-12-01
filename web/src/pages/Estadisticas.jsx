@@ -74,7 +74,7 @@ export default function Estadisticas() {
   return (
     <div className="pagina pagina-apendice">
       <header className="cabecera-pagina">
-        <p className="titulillo">Apéndice</p>
+        <p className="titulillo">Estadísticas</p>
         <h1 className="cabeza">Apéndice estadístico</h1>
       </header>
 
@@ -104,7 +104,7 @@ export default function Estadisticas() {
         <Columnas titulo={`${etiqueta} por década`} filas={datos.decadas} medida={etiqueta} />
         <Barras titulo={`${etiqueta} por país`} filas={datos.paises} medida={etiqueta} limite={15} />
         <Barras titulo={`${etiqueta} por categoría`} filas={datos.categorias} medida={etiqueta} />
-        <Barras titulo={`${etiqueta} por monarca`} filas={datos.monarcas} medida={etiqueta} limite={12} />
+        <Barras titulo={`${etiqueta} por monarca`} filas={datos.monarcas} medida={etiqueta} limite={12} enTabla />
         <Barras titulo={`${etiqueta} por ceca`} filas={datos.cecas} medida={etiqueta} />
       </div>
     </div>

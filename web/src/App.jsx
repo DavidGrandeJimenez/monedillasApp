@@ -24,7 +24,7 @@ const SECCIONES = [
   { ruta: '', nombre: 'Portada' },
   { ruta: 'coleccion', nombre: 'Colección' },
   { ruta: 'paises', nombre: 'Países' },
-  { ruta: 'estadisticas', nombre: 'Apéndice' },
+  { ruta: 'estadisticas', nombre: 'Estadísticas' },
 ]
 
 function Lomo({ actual, conSesion }) {

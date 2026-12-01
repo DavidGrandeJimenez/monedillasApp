@@ -87,7 +87,7 @@ Páginas:
 - **Colección:** índice de filtros (categoría, continente, país, siglo, años, monarca, ceca, réplicas). Se ve como entradas por país o como láminas sueltas.
 - **Ficha:** la moneda en 3D (se arrastra para girarla; al pulsarla se ve un reverso grabado con sus datos), sus ejemplares y el enlace a Numista.
 - **Países:** índice de la A a la Z por continente.
-- **Apéndice:** cifras y gráficas por continente, siglo, década, país, categoría, monarca y ceca. Cada una se puede ver como tabla y cuenta ejemplares o monedas distintas.
+- **Estadísticas:** cifras y gráficas por continente, siglo, década, país, categoría, monarca y ceca. Cada una se puede ver como tabla (la de monarcas sale como tabla de entrada) y cuenta ejemplares o monedas distintas.
 - **Añadir / editar** (con sesión): se pega el enlace de Numista o se busca, se elige el anverso, el reverso o una foto propia, y se completan los datos y los ejemplares.
 
 Todo en Times New Roman. Tiene modo nocturno y respeta «reducir movimiento».

@@ -1815,6 +1815,11 @@ a.barra-fila:hover .barra-nombre {
   .barra-fila {
     grid-template-columns: minmax(5rem, 8rem) minmax(0, 1fr) 2.6rem;
   }
+
+  /* En el índice de países, el continente no cabe junto al nombre */
+  .pais-continente {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
