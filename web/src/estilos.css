@@ -1905,3 +1905,7 @@ a.barra-fila:hover .barra-nombre {
   font-style: italic;
   color: var(--tinta-suave);
 }
+
+.bandera-nueva {
+  grid-column: 1 / -1;
+}

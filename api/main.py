@@ -6,6 +6,7 @@ obtiene con la contraseña. Ver api/acceso.py.
 Arranque:  uvicorn api.main:app --host 127.0.0.1 --port 8002
 """
 import base64
+import logging
 import binascii
 import re
 import sqlite3
@@ -62,7 +63,9 @@ async def no_valido(_req, exc):
 
 
 @app.exception_handler(numista.ErrorNumista)
-async def fallo_numista(_req, exc):
+async def fallo_numista(req, exc):
+    # Que quede en journalctl el motivo, no solo el 502
+    logging.getLogger("uvicorn.error").warning("Numista: %s (%s %s)", exc, req.method, req.url.path)
     return JSONResponse({"detail": str(exc)}, status_code=502)
 
 

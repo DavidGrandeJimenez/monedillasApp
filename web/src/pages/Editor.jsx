@@ -207,6 +207,22 @@ function Datos({ form, setForm, catalogos }) {
               {catalogos.continentes.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
+          <div className="campo bandera-nueva">
+            <span className="campo-etiqueta">Bandera o escudo (opcional)</span>
+            <p className="otra-cara">
+              {form.nuevoGrupo.bandera && <img src={form.nuevoGrupo.bandera.datos} alt="" className="bandera bandera-entrada" />}
+              <label className="enlace-boton">
+                {form.nuevoGrupo.bandera ? `${form.nuevoGrupo.bandera.nombre}. Cambiarla` : 'Subir la imagen'}
+                <input type="file" accept="image/*" className="visualmente-oculto" onChange={async (e) => {
+                  const fichero = e.target.files?.[0]
+                  if (fichero) {
+                    const datos = await leerFichero(fichero)
+                    setForm((f) => ({ ...f, nuevoGrupo: { ...f.nuevoGrupo, bandera: { datos, nombre: fichero.name } } }))
+                  }
+                }} />
+              </label>
+            </p>
+          </div>
         </div>
       )}
 
@@ -264,7 +280,7 @@ function descripcionDe(tipo) {
 }
 
 export default function Editor({ id }) {
-  const { monedas, catalogos, conSesion } = useApp()
+  const { monedas, catalogos, conSesion, recargar } = useApp()
   const accion = useAccion()
   const existente = id ? monedas.find((m) => m.id === id) : null
   const [tipo, setTipo] = useState(null) // ficha de Numista
@@ -320,6 +336,12 @@ export default function Editor({ id }) {
           categoria_id: Number(form.categoria_id), nombre: form.nuevoGrupo.nombre,
           continente: form.nuevoGrupo.continente || null } })
         grupoId = g.id
+        // El país ya existe aunque luego falle la moneda: que el formulario lo use al reintentar, sin duplicarlo
+        setForm((f) => ({ ...f, grupo_id: String(g.id), nuevoGrupo: formularioVacio().nuevoGrupo }))
+        if (form.nuevoGrupo.bandera) {
+          await api(`/grupos/${g.id}/bandera`, { method: 'PUT', body: { datos_base64: form.nuevoGrupo.bandera.datos } })
+        }
+        await recargar()
       }
       const imagen = cara?.tipo === 'fichero' ? { datos_base64: cara.datos } : cara?.url ? { url: cara.url } : null
       // La otra cara: la foto subida o, si la principal es de Numista, la cara de Numista que no se eligió

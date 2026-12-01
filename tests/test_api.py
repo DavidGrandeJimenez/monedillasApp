@@ -293,3 +293,14 @@ def test_foto_de_numista_servida_por_la_api(cliente, numista_falso):
     # Solo de Numista: la Raspberry no sirve para pedir cualquier dirección
     assert cliente.get("/api/numista/foto", params={"url": "https://example.com/a.jpg"}).status_code == 409
     assert cliente.get("/api/numista/foto", params={"url": "http://en.numista.com/a.jpg"}).status_code == 409
+
+
+def test_error_de_numista_queda_en_el_registro(con_sesion, monkeypatch, caplog):
+    def falla(url, cliente=None):
+        raise numista.ErrorNumista("Numista no deja descargar esta foto desde la Raspberry (403)")
+    monkeypatch.setattr(numista, "descargar_imagen", falla)
+    grupo = con_sesion.get("/api/catalogos").json()["grupos"][0]["id"]
+    r = con_sesion.post("/api/monedas", json={"grupo_id": grupo, "titulo": "x", "unidades": [{"anio": 1970}],
+                                              "imagen": {"url": "https://en.numista.com/a.jpg"}})
+    assert r.status_code == 502 and "403" in r.json()["detail"]
+    assert "Numista no deja descargar" in caplog.text
