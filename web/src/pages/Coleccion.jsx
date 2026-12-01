@@ -30,6 +30,10 @@ function Indice({ filtros, cambiar, catalogos, monedas, abierto, setAbierto }) {
           || a.nombre.localeCompare(b.nombre, 'es'))
         .map((p) => ({ valor: p.id, texto: p.nombre, grupo: p.continente || 'Sin continente', nota: p.unidades })),
       monarcas: monarcasConPais(monedas).map((m) => ({ valor: m.nombre, texto: m.nombre, nota: m.unidades })),
+      ejemplares: {
+        uno: monedas.filter((m) => m.unidades.length === 1).length,
+        varios: monedas.filter((m) => m.unidades.length > 1).length,
+      },
       cecas: catalogos.cecas.map((c) => ({ valor: c.nombre, texto: nombreCeca(c.nombre, c.letra), nota: c.unidades })),
     }
   }, [catalogos, monedas])
@@ -82,6 +86,13 @@ function Indice({ filtros, cambiar, catalogos, monedas, abierto, setAbierto }) {
         </div>
         <Buscador etiqueta="Monarca" valor={filtros.monarca} opciones={opciones.monarcas} alCambiar={poner('monarca')} />
         <Buscador etiqueta="Ceca" valor={filtros.ceca} opciones={opciones.cecas} alCambiar={poner('ceca')} todos="Todas" />
+        <Campo etiqueta="Ejemplares">
+          <select value={filtros.ejemplares} onChange={set('ejemplares')}>
+            <option value="">Todas las monedas</option>
+            <option value="1">Solo uno ({opciones.ejemplares.uno})</option>
+            <option value="varios">Más de uno ({opciones.ejemplares.varios})</option>
+          </select>
+        </Campo>
         <label className="casilla">
           <input
             type="checkbox"

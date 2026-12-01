@@ -19,6 +19,15 @@ test('el monarca lleva su país y los homónimos no se mezclan', () => {
   assert.equal(nombreMonarca('Olav V', 'Noruega'), 'Olav V (Noruega)')
 })
 
+test('filtro por número de ejemplares', () => {
+  const dos = { ...moneda(4, 'Suecia', null, 1950), unidades: [{ anio: 1950 }, { anio: 1960 }] }
+  const lista = [...monedas, dos]
+  const ids = (ejemplares) => filtrar(lista, { ...FILTROS_VACIOS, ejemplares }).map((m) => m.id)
+  assert.deepEqual(ids('1'), [1, 2, 3])
+  assert.deepEqual(ids('varios'), [4])
+  assert.deepEqual(ids(''), [1, 2, 3, 4])
+})
+
 test('la ceca lleva su letra', () => {
   assert.equal(nombreCeca('Frankfurt', 'C'), 'Frankfurt (C)')
   assert.equal(nombreCeca(null, 'X'), 'X')

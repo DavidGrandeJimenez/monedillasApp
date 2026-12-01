@@ -21,6 +21,7 @@ export const ORDENES = [
 
 export const FILTROS_VACIOS = {
   q: '', categoria: '', continente: '', pais: '', siglo: '', monarca: '', ceca: '', desde: '', hasta: '',
+  ejemplares: '', // '1': solo las que tienes una vez; 'varios': las que tienes repetidas
   replicas: '1', orden: 'excel', vista: 'entradas',
 }
 
@@ -51,6 +52,8 @@ export function filtrar(monedas, f) {
     && (pais == null || m.pais.id === pais)
     && (!f.continente || m.pais.continente === f.continente)
     && (f.replicas !== '0' || !m.es_replica)
+    && (f.ejemplares !== '1' || m.unidades.length === 1)
+    && (f.ejemplares !== 'varios' || m.unidades.length > 1)
     && (!porEjemplar || m.unidades.some((u) => ejemplarVale(u, m)))
     && (!palabras.length || palabras.every((p) => textoBusqueda(m).includes(p))))
 }
