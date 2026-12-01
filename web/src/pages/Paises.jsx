@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { api, useAccion, useApp } from '../api'
+import { api, leerFichero, useAccion, useApp } from '../api'
 import { normalizar, plural } from '../datos'
 import { Bandera } from '../components/Lamina'
 
@@ -32,6 +32,19 @@ export default function Paises() {
     accion(() => api(`/paises/${p.id}`, { method: 'PUT', body: { nombre: p.nombre, continente: nuevo } }),
       `${p.nombre}: ${nuevo}`)
 
+  // La bandera es de cada columna (grupo). Se cambia en las que no tienen y en las que llevan la que se ve en el
+  // índice; así no se tocan las de otras épocas del mismo país (p. ej. las de España).
+  const subirBandera = async (p, e) => {
+    const fichero = e.target.files?.[0]
+    e.target.value = ''
+    if (!fichero) return
+    const datos = await leerFichero(fichero)
+    const grupos = catalogos.grupos.filter((g) => g.pais_id === p.id && (!g.bandera || g.bandera === p.bandera))
+    accion(async () => {
+      for (const g of grupos) await api(`/grupos/${g.id}/bandera`, { method: 'PUT', body: { datos_base64: datos } })
+    }, `Bandera de ${p.nombre} guardada`)
+  }
+
   const visibles = catalogos.paises.filter((p) => p.monedas > 0)
   return (
     <div className="pagina pagina-paises">
@@ -39,6 +52,7 @@ export default function Paises() {
         <p className="titulillo">{paises[0]?.nombre} — {paises.at(-1)?.nombre}</p>
         <h1 className="cabeza">Índice de países</h1>
         <p className="resumen">{plural(paises.length, 'país', 'países')}{continente && ` en ${continente}`}</p>
+        {conSesion && <p className="ayuda">Pulsa una bandera para subirla o cambiarla.</p>}
         <div className="controles">
           <div className="selector" role="group" aria-label="Continente">
             <button type="button" aria-pressed={!continente} onClick={() => setContinente('')}>
@@ -66,8 +80,15 @@ export default function Paises() {
           <ul className="paises">
             {b.paises.map((p) => (
               <li key={p.id} className="pais">
+                {conSesion && (
+                  <label className="pais-bandera-subir" title={p.bandera ? 'Cambiar la bandera' : 'Subir la bandera'}>
+                    <Bandera nombre={p.bandera} tamano="pais" />
+                    <input type="file" accept="image/*" className="visualmente-oculto"
+                      aria-label={`${p.bandera ? 'Cambiar' : 'Subir'} la bandera de ${p.nombre}`} onChange={(e) => subirBandera(p, e)} />
+                  </label>
+                )}
                 <a href={`#/coleccion?pais=${p.id}`} className="pais-enlace">
-                  <Bandera nombre={p.bandera} tamano="pais" />
+                  {!conSesion && <Bandera nombre={p.bandera} tamano="pais" />}
                   <span className="pais-nombre">{p.nombre}</span>
                   <span className="pais-cuenta">
                     {plural(p.monedas, 'moneda', 'monedas')}

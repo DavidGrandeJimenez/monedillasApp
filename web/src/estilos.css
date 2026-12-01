@@ -1913,3 +1913,16 @@ a.barra-fila:hover .barra-nombre {
 .cara-bloque > .ayuda {
   margin: 6px 0 0;
 }
+
+/* Con sesión, la bandera del índice es el botón para cambiarla */
+.pais-bandera-subir {
+  flex: none;
+  display: flex;
+  cursor: pointer;
+  outline-offset: 2px;
+}
+
+.pais-bandera-subir:hover,
+.pais-bandera-subir:focus-within {
+  outline: 2px dashed var(--patina);
+}
