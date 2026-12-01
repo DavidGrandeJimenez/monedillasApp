@@ -42,6 +42,10 @@ function Lomo({ actual, conSesion }) {
             </a>
           </li>
         ))}
+        {/* En el móvil la barra no tiene sitio para el pie del lomo: la sesión va como una sección más */}
+        <li className="lomo-solo-movil">
+          <a href="#/entrar" aria-current={actual === 'entrar' ? 'page' : undefined}>{conSesion ? 'Sesión' : 'Entrar'}</a>
+        </li>
       </ul>
       <a className="lomo-sesion" href="#/entrar">{conSesion ? 'Sesión abierta' : 'Entrar'}</a>
     </nav>

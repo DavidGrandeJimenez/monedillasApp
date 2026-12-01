@@ -1686,8 +1686,22 @@ a.barra-fila:hover .barra-nombre {
   }
 }
 
+.lomo .lomo-solo-movil {
+  display: none;
+}
+
 /* En el móvil el lomo pasa a ser una barra inferior de piel */
 @media (max-width: 720px) {
+  .lomo .lomo-solo-movil {
+    display: flex;
+  }
+
+  /* Con sesión son seis secciones: letra algo menor para que quepan */
+  .lomo ul:has(> li:nth-child(6)) li a {
+    font-size: 0.76rem;
+    letter-spacing: 0.02em;
+  }
+
   html {
     font-size: 18px;
   }
