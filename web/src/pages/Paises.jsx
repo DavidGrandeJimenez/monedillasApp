@@ -1,0 +1,97 @@
+import { useMemo, useState } from 'react'
+import { api, useAccion, useApp } from '../api'
+import { normalizar, plural } from '../datos'
+import { Bandera } from '../components/Lamina'
+
+export default function Paises() {
+  const { catalogos, conSesion } = useApp()
+  const accion = useAccion()
+  const [continente, setContinente] = useState('')
+  const [orden, setOrden] = useState('nombre')
+
+  const paises = useMemo(() => {
+    const lista = catalogos.paises.filter((p) => p.monedas > 0 && (!continente || p.continente === continente))
+    return orden === 'nombre'
+      ? lista
+      : [...lista].sort((a, b) => b.unidades - a.unidades || normalizar(a.nombre).localeCompare(normalizar(b.nombre)))
+  }, [catalogos, continente, orden])
+
+  // Por orden alfabético, con la letra de cada bloque como en un diccionario
+  const bloques = useMemo(() => {
+    if (orden !== 'nombre') return [{ letra: null, paises }]
+    const porLetra = []
+    for (const p of paises) {
+      const letra = normalizar(p.nombre)[0]?.toUpperCase() || '#'
+      if (porLetra.at(-1)?.letra !== letra) porLetra.push({ letra, paises: [] })
+      porLetra.at(-1).paises.push(p)
+    }
+    return porLetra
+  }, [paises, orden])
+
+  const cambiarContinente = (p, nuevo) =>
+    accion(() => api(`/paises/${p.id}`, { method: 'PUT', body: { nombre: p.nombre, continente: nuevo } }),
+      `${p.nombre}: ${nuevo}`)
+
+  const visibles = catalogos.paises.filter((p) => p.monedas > 0)
+  return (
+    <div className="pagina pagina-paises">
+      <header className="cabecera-pagina">
+        <p className="titulillo">{paises[0]?.nombre} — {paises.at(-1)?.nombre}</p>
+        <h1 className="cabeza">Índice de países</h1>
+        <p className="resumen">{plural(paises.length, 'país', 'países')}{continente && ` en ${continente}`}</p>
+        <div className="controles">
+          <div className="selector" role="group" aria-label="Continente">
+            <button type="button" aria-pressed={!continente} onClick={() => setContinente('')}>
+              Todos <span className="selector-num">{visibles.length}</span>
+            </button>
+            {catalogos.continentes.map((c) => {
+              const n = visibles.filter((p) => p.continente === c).length
+              return n ? (
+                <button key={c} type="button" aria-pressed={continente === c} onClick={() => setContinente(c)}>
+                  {c} <span className="selector-num">{n}</span>
+                </button>
+              ) : null
+            })}
+          </div>
+          <div className="selector" role="group" aria-label="Orden">
+            <button type="button" aria-pressed={orden === 'nombre'} onClick={() => setOrden('nombre')}>De la A a la Z</button>
+            <button type="button" aria-pressed={orden === 'cantidad'} onClick={() => setOrden('cantidad')}>Por ejemplares</button>
+          </div>
+        </div>
+      </header>
+
+      {bloques.map((b) => (
+        <section key={b.letra || 'todos'} className="bloque-letra" aria-label={b.letra ? `Letra ${b.letra}` : undefined}>
+          {b.letra && <h2 className="letra-capital" aria-hidden="true">{b.letra}</h2>}
+          <ul className="paises">
+            {b.paises.map((p) => (
+              <li key={p.id} className="pais">
+                <a href={`#/coleccion?pais=${p.id}`} className="pais-enlace">
+                  <Bandera nombre={p.bandera} tamano="pais" />
+                  <span className="pais-nombre">{p.nombre}</span>
+                  <span className="pais-cuenta">
+                    {plural(p.monedas, 'moneda', 'monedas')}
+                    {p.unidades !== p.monedas && `, ${plural(p.unidades, 'ejemplar', 'ejemplares')}`}
+                  </span>
+                </a>
+                {conSesion ? (
+                  <select
+                    className="pais-continente"
+                    aria-label={`Continente de ${p.nombre}`}
+                    value={p.continente || ''}
+                    onChange={(e) => cambiarContinente(p, e.target.value)}
+                  >
+                    {!p.continente && <option value="">Sin continente</option>}
+                    {catalogos.continentes.map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                ) : (
+                  <span className="pais-continente">{p.continente}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}

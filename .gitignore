@@ -7,3 +7,5 @@ informe*.txt
 .env
 *.db
 *.db-*
+node_modules/
+web/dist/

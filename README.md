@@ -56,3 +56,27 @@ MONEDAS_DESARROLLO=1 venv/Scripts/python -m uvicorn api.main:app --reload --port
 
 Seguridad: todas las rutas salvo `/api/salud` exigen `X-Api-Key` (solo la conoce la función de Cloudflare Pages);
 escribir exige además `Authorization: Bearer <token>`. Ver `.env.example`.
+
+## Web
+
+React + Vite en `web/`. Se publica en Cloudflare Pages; la función `web/functions/api/[[path]].js` reenvía `/api/...` a la Raspberry añadiendo la `X-Api-Key`.
+
+```bash
+# Con la API en marcha (MONEDAS_DESARROLLO=1 ... --port 8002):
+cd web
+npm install
+npm run dev     # http://localhost:5175, con /api redirigido a la API local
+npm test        # pruebas de la función de Pages
+npm run build
+```
+
+Páginas:
+
+- **Portada:** una moneda al azar que gira y los tomos de cada categoría.
+- **Colección:** índice de filtros (categoría, continente, país, siglo, años, monarca, ceca, réplicas). Se ve como entradas por país o como láminas sueltas.
+- **Ficha:** la moneda en 3D (se arrastra para girarla; al pulsarla se ve un reverso grabado con sus datos), sus ejemplares y el enlace a Numista.
+- **Países:** índice de la A a la Z por continente.
+- **Apéndice:** cifras y gráficas por continente, siglo, década, país, categoría, monarca y ceca. Cada una se puede ver como tabla y cuenta ejemplares o monedas distintas.
+- **Añadir / editar** (con sesión): se pega el enlace de Numista o se busca, se elige el anverso, el reverso o una foto propia, y se completan los datos y los ejemplares.
+
+Todo en Times New Roman. Tiene modo nocturno y respeta «reducir movimiento».
