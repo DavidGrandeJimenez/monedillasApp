@@ -13,7 +13,7 @@ def test_lee_el_excel(libro_excel):
         ("Reino de Italia", "Italia", "Europa", True),
     ]
     marco, pfennig, centesimi = libro.monedas
-    assert [(u.anio, u.ceca, u.ceca_nombre) for u in marco.unidades] == [(1950, "F", "Stuttgart"), (1984, "J", "Hamburgo")]
+    assert [(u.anio, u.ceca, u.ceca_nombre) for u in marco.unidades] == [(1950, "F", "Stuttgart"), (1984, "J", "Hamburg")]
     assert marco.numista_id == 300 and marco.imagen
     assert pfennig.numista_id == 1000 and pfennig.titulo == "10 pfennig G (1966)"
     assert centesimi.unidades[0].monarca == "Víctor Manuel III"

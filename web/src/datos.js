@@ -86,6 +86,9 @@ export function listaAnios(unidades) {
   return `${anios.slice(0, -1).join(', ')} y ${anios.at(-1)}`
 }
 
+/** La ceca con su letra, como va en la moneda: «Frankfurt (F)». */
+export const nombreCeca = (nombre, letra) => (letra && nombre && nombre !== letra ? `${nombre} (${letra})` : nombre || letra)
+
 export const plural = (n, uno, varios) => `${n.toLocaleString('es-ES')} ${n === 1 ? uno : varios}`
 
 /** Lee y escribe los filtros en la parte ?... del hash: #/coleccion?pais=3&siglo=20 */

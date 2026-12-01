@@ -590,12 +590,12 @@ h3 {
   background: var(--metal);
 }
 
-.moneda3d-anverso {
+.moneda3d-foto {
   background: #f4f1ea;
   box-shadow: inset 0 0 0 3px var(--metal-oscuro), inset 0 0 18px rgba(0, 0, 0, 0.25);
 }
 
-.moneda3d-anverso img {
+.moneda3d-foto img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -604,7 +604,7 @@ h3 {
 }
 
 /* El brillo del metal se desplaza al girar la moneda */
-.moneda3d-anverso::after {
+.moneda3d-foto::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -761,9 +761,15 @@ h3 {
   transition: transform 0.35s cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 
-.tomo-1 { --tapa: #1f3b33; height: 320px; width: 98px; }
-.tomo-2 { --tapa: #1d2740; height: 286px; }
-.tomo-3 { --tapa: #5a3a1c; height: 310px; width: 86px; }
+.tomo-1 { height: 320px; width: 98px; }
+.tomo-2 { height: 286px; }
+.tomo-3 { height: 310px; width: 86px; }
+
+/* Piel de cada tomo: España en rojo, Pasadas y Muertas en gris oscuro, Euro conmemorativas en azul */
+.tapa-roja { --tapa: #8b1a1a; }
+.tapa-gris { --tapa: #3a3c3f; }
+.tapa-azul { --tapa: #1b3b7a; }
+.tapa-verde { --tapa: #1f4a3c; }
 
 .tomo:hover,
 .tomo:focus-visible {
@@ -1784,4 +1790,22 @@ a.barra-fila:hover .barra-nombre {
     background: CanvasText;
     fill: CanvasText;
   }
+}
+
+.otra-cara {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 6px 0 12px;
+}
+
+.otra-cara .foto-actual {
+  width: 80px;
+  height: 80px;
+  margin: 0;
+}
+
+.otra-cara label {
+  cursor: pointer;
 }

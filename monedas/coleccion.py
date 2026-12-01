@@ -18,7 +18,7 @@ ROMANOS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"
            "XVII", "XVIII", "XIX", "XX", "XXI", "XXII"]
 
 SQL_MONEDAS = """
-    SELECT m.id, m.titulo, m.descripcion, m.numista_id, m.enlace, m.imagen, m.notas, m.es_replica, m.orden, m.creada,
+    SELECT m.id, m.titulo, m.descripcion, m.numista_id, m.enlace, m.imagen, m.imagen_otra, m.notas, m.es_replica, m.orden, m.creada,
            g.id AS grupo_id, g.nombre AS grupo, g.bandera,
            c.id AS categoria_id, c.nombre AS categoria,
            p.id AS pais_id, p.nombre AS pais, p.continente
@@ -45,6 +45,7 @@ def _moneda(fila: sqlite3.Row, unidades: list) -> dict:
     return {
         "id": fila["id"], "titulo": fila["titulo"], "descripcion": fila["descripcion"],
         "numista_id": fila["numista_id"], "enlace": fila["enlace"], "imagen": fila["imagen"],
+        "imagen_otra": fila["imagen_otra"],
         "notas": fila["notas"], "es_replica": bool(fila["es_replica"]), "creada": fila["creada"],
         "orden": fila["orden"],
         "categoria": {"id": fila["categoria_id"], "nombre": fila["categoria"]},
@@ -185,8 +186,8 @@ def catalogos(conn) -> dict:
         "continentes": CONTINENTES,
         "monarcas": [{"nombre": n, "unidades": c} for n, c in
                      sorted(Counter(u["monarca"] for u in unidades if u["monarca"]).items())],
-        "cecas": [{"nombre": n, "unidades": c} for n, c in
-                  sorted(Counter(u["ceca_nombre"] for u in unidades if u["ceca_nombre"]).items())],
+        "cecas": [{"nombre": n, "letra": letra, "unidades": c} for (n, letra), c in
+                  sorted(Counter((u["ceca_nombre"], u["ceca"]) for u in unidades if u["ceca_nombre"]).items())],
         "siglos": [{"siglo": s, "nombre": nombre_siglo(s)} for s in sorted({siglo(a) for a in anios})],
         "anios": {"min": min(anios) if anios else None, "max": max(anios) if anios else None},
     }
@@ -279,15 +280,16 @@ def _guardar_unidades(conn, moneda_id: int, grupo_id: int, unidades: list[dict])
 CAMPOS = ("grupo_id", "titulo", "descripcion", "numista_id", "enlace", "notas", "es_replica")
 
 
-def crear(conn, datos: dict, imagen: str | None = None) -> dict:
+def crear(conn, datos: dict, imagen: str | None = None, imagen_otra: str | None = None) -> dict:
     _grupo(conn, datos["grupo_id"])
     with conn:
         orden = conn.execute("SELECT COALESCE(MAX(orden), -1) + 1 FROM monedas WHERE grupo_id = ?",
                              (datos["grupo_id"],)).fetchone()[0]
         moneda_id = conn.execute(
-            "INSERT INTO monedas (grupo_id, titulo, descripcion, numista_id, enlace, notas, es_replica, imagen, orden)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (*(datos.get(c) if c != "es_replica" else int(bool(datos.get(c))) for c in CAMPOS), imagen, orden),
+            "INSERT INTO monedas (grupo_id, titulo, descripcion, numista_id, enlace, notas, es_replica, imagen,"
+            " imagen_otra, orden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (*(datos.get(c) if c != "es_replica" else int(bool(datos.get(c))) for c in CAMPOS), imagen, imagen_otra,
+             orden),
         ).lastrowid
         _guardar_unidades(conn, moneda_id, datos["grupo_id"], datos["unidades"])
     return una(conn, moneda_id)
@@ -305,14 +307,31 @@ def actualizar(conn, moneda_id: int, datos: dict) -> dict:
     return una(conn, moneda_id)
 
 
-def cambiar_imagen(conn, moneda_id: int, datos: bytes, carpeta: Path) -> dict:
+def cambiar_imagen(conn, moneda_id: int, datos: bytes, carpeta: Path, otra: bool = False) -> dict:
+    """Cambia la foto principal (la que se ve en la colección) o la de la otra cara."""
     una(conn, moneda_id)
     try:
         nombre = imagenes.guardar(datos, carpeta)
     except OSError as e:
         raise ValueError("La imagen no se puede leer") from e
     with conn:
-        conn.execute("UPDATE monedas SET imagen = ? WHERE id = ?", (nombre, moneda_id))
+        conn.execute(f"UPDATE monedas SET {'imagen_otra' if otra else 'imagen'} = ? WHERE id = ?", (nombre, moneda_id))
+    return una(conn, moneda_id)
+
+
+def quitar_otra_cara(conn, moneda_id: int) -> dict:
+    una(conn, moneda_id)
+    with conn:
+        conn.execute("UPDATE monedas SET imagen_otra = NULL WHERE id = ?", (moneda_id,))
+    return una(conn, moneda_id)
+
+
+def intercambiar_caras(conn, moneda_id: int) -> dict:
+    """La otra cara pasa a ser la principal y al revés."""
+    if not una(conn, moneda_id)["imagen_otra"]:
+        raise ValueError("Esta moneda no tiene foto de la otra cara")
+    with conn:
+        conn.execute("UPDATE monedas SET imagen = imagen_otra, imagen_otra = imagen WHERE id = ?", (moneda_id,))
     return una(conn, moneda_id)
 
 

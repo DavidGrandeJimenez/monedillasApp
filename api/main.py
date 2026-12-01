@@ -108,6 +108,7 @@ class MonedaEntrada(BaseModel):
     es_replica: bool = False
     unidades: list[UnidadEntrada] = Field(min_length=1, max_length=50)
     imagen: ImagenEntrada | None = None
+    imagen_otra: ImagenEntrada | None = None  # la otra cara: si es Numista, la que no se eligió
 
 
 class GrupoEntrada(BaseModel):
@@ -227,31 +228,46 @@ def estado_sesion(authorization: str = Header(default="")):
 
 
 def _datos(entrada: MonedaEntrada) -> dict:
-    return entrada.model_dump(exclude={"imagen"}) | {"unidades": [u.model_dump() for u in entrada.unidades]}
+    return entrada.model_dump(exclude={"imagen", "imagen_otra"}) | {"unidades": [u.model_dump() for u in entrada.unidades]}
+
+
+def _guardar_imagen(imagen: ImagenEntrada | None) -> str | None:
+    if not imagen:
+        return None
+    try:
+        return imagenes.guardar(_bytes_imagen(imagen), db.carpeta_imagenes())
+    except OSError as e:
+        raise ValueError("La imagen no se puede leer") from e
 
 
 @app.post("/api/monedas", dependencies=Escritura, status_code=201)
 def crear(entrada: MonedaEntrada, conn=Depends(bd)):
-    nombre_imagen = None
-    if entrada.imagen:
-        try:
-            nombre_imagen = imagenes.guardar(_bytes_imagen(entrada.imagen), db.carpeta_imagenes())
-        except OSError as e:
-            raise ValueError("La imagen no se puede leer") from e
-    return coleccion.crear(conn, _datos(entrada), nombre_imagen)
+    return coleccion.crear(conn, _datos(entrada), _guardar_imagen(entrada.imagen), _guardar_imagen(entrada.imagen_otra))
 
 
 @app.put("/api/monedas/{moneda_id}", dependencies=Escritura)
 def actualizar(moneda_id: int, entrada: MonedaEntrada, conn=Depends(bd)):
     moneda = coleccion.actualizar(conn, moneda_id, _datos(entrada))
-    if entrada.imagen:
-        moneda = coleccion.cambiar_imagen(conn, moneda_id, _bytes_imagen(entrada.imagen), db.carpeta_imagenes())
+    for imagen, otra in ((entrada.imagen, False), (entrada.imagen_otra, True)):
+        if imagen:
+            moneda = coleccion.cambiar_imagen(conn, moneda_id, _bytes_imagen(imagen), db.carpeta_imagenes(), otra)
     return moneda
 
 
 @app.put("/api/monedas/{moneda_id}/imagen", dependencies=Escritura)
-def cambiar_imagen(moneda_id: int, entrada: ImagenEntrada, conn=Depends(bd)):
-    return coleccion.cambiar_imagen(conn, moneda_id, _bytes_imagen(entrada), db.carpeta_imagenes())
+def cambiar_imagen(moneda_id: int, entrada: ImagenEntrada, otra: bool = False, conn=Depends(bd)):
+    """Con ?otra=true cambia la foto de la otra cara."""
+    return coleccion.cambiar_imagen(conn, moneda_id, _bytes_imagen(entrada), db.carpeta_imagenes(), otra)
+
+
+@app.delete("/api/monedas/{moneda_id}/imagen-otra", dependencies=Escritura)
+def quitar_otra_cara(moneda_id: int, conn=Depends(bd)):
+    return coleccion.quitar_otra_cara(conn, moneda_id)
+
+
+@app.post("/api/monedas/{moneda_id}/intercambiar-caras", dependencies=Escritura)
+def intercambiar_caras(moneda_id: int, conn=Depends(bd)):
+    return coleccion.intercambiar_caras(conn, moneda_id)
 
 
 @app.delete("/api/monedas/{moneda_id}", dependencies=Escritura, status_code=204)

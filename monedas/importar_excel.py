@@ -107,7 +107,7 @@ def informe(libro: excel.Libro, todo: bool) -> str:
 
 
 def describir_unidades(m: excel.Moneda) -> str:
-    """ "1950 F Stuttgart · Federico IX, 1984 J Hamburgo" """
+    """ "1950 F Stuttgart · Frederik IX, 1984 J Hamburg" """
     partes = []
     for u in m.unidades:
         texto = str(u.anio or "?")

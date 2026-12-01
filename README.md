@@ -34,6 +34,17 @@ venv/Scripts/python -m monedas.importar_excel "C:/Users/davis/Downloads/Monedill
 | Monarca | Por unidad, según su año y el país (`monedas/historia.py`): Japón, Dinamarca, Suecia, Noruega, Nederland, UK, UK Ultramar, Imperio Alemán, Imperio Austrohúngaro, Chipre, Reino de Grecia, Reino de Italia, Mónaco y toda la pestaña España. En un año de cambio de reinado desempata el nombre escrito en la moneda, en la columna o el último nombrado más arriba. Si el nombre escrito no cuadra con el año, sale un aviso. Repúblicas y Franco: sin monarca. |
 | Ceca | Por unidad, la letra de las monedas alemanas y de EE. UU.: la pegada al año ("1950 F y 1984 J") o la que va antes del paréntesis ("2 pfennig F (1962 y 1963)"). Sin letra se queda vacía (en EE. UU. suele ser Filadelfia, pero no se supone). |
 
+## La otra cara de cada moneda
+
+Del Excel solo sale una foto por moneda. La de la otra cara se trae de Numista: el comando compara tu foto con el anverso y el reverso de la ficha y guarda la cara que no coincide. Si la comparación no es clara, no toca nada y lo apunta en el informe.
+
+```bash
+python -m monedas.otras_caras              # informe: qué cara guardaría de cada moneda
+python -m monedas.otras_caras --confirmar  # guarda las fotos (con --limite N, solo N monedas)
+```
+
+Hace falta `NUMISTA_API_KEY`. Cada moneda gasta una consulta de la cuota mensual. Si se corta por cuota, al volver a lanzarlo sigue con las que faltan. Las monedas nuevas que se dan de alta desde Numista ya guardan las dos caras.
+
 ## API
 
 FastAPI en `api/main.py`; la lógica está en `monedas/coleccion.py` y el cliente de Numista en `monedas/numista.py`.

@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { urlImagen } from '../api'
-import { listaAnios } from '../datos'
+import { listaAnios, nombreCeca } from '../datos'
 
-// Una moneda como objeto: anverso con la foto, canto de verdad (capas apiladas con estrías) y un reverso
-// grabado en relieve con el país, los años y el monarca o la ceca. Se gira arrastrando; al pulsar (o con
+// Una moneda como objeto: la foto, canto de verdad (capas apiladas con estrías) y detrás la foto de la otra
+// cara o, si no la hay, un reverso grabado en relieve con el país, los años y el monarca o la ceca. Se gira arrastrando; al pulsar (o con
 // Intro) se le da la vuelta; con las flechas se inclina.
 
 const PLATA = [168, 162, 150]
@@ -52,7 +52,7 @@ function Reverso({ moneda, metal }) {
   const id = useId().replace(/:/g, '')
   const u = moneda.unidades
   const monarca = [...new Set(u.map((x) => x.monarca).filter(Boolean))].join(' / ')
-  const ceca = [...new Set(u.map((x) => x.ceca_nombre).filter(Boolean))].join(' / ')
+  const ceca = [...new Set(u.map((x) => nombreCeca(x.ceca_nombre, x.ceca)).filter(Boolean))].join(' / ')
   const abajo = monarca || ceca || moneda.categoria.nombre
   const claro = rgb(mezclar(metal, [255, 250, 235], 0.45))
   const medio = rgb(metal)
@@ -139,6 +139,7 @@ export default function Moneda3D({ moneda, diametro = 320, girar = false }) {
   }
 
   const imagen = urlImagen(moneda.imagen)
+  const otra = urlImagen(moneda.imagen_otra)
   const capas = Array.from({ length: grosor }, (_, i) => i)
   return (
     <div
@@ -162,7 +163,7 @@ export default function Moneda3D({ moneda, diametro = 320, girar = false }) {
             className={`moneda3d-cuerpo${libre ? ' moneda3d-libre' : ''}`}
             style={{ transform: `rotateX(${giro.x}deg) rotateY(${giro.y}deg)` }}
           >
-            <div className="moneda3d-cara moneda3d-anverso" style={{ transform: `translateZ(${grosor / 2}px)` }}>
+            <div className="moneda3d-cara moneda3d-anverso moneda3d-foto" style={{ transform: `translateZ(${grosor / 2}px)` }}>
               {imagen ? (
                 <img
                   src={imagen}
@@ -177,10 +178,10 @@ export default function Moneda3D({ moneda, diametro = 320, girar = false }) {
               <div key={i} className="moneda3d-canto" style={{ transform: `translateZ(${grosor / 2 - i - 0.5}px)` }} />
             ))}
             <div
-              className="moneda3d-cara moneda3d-reverso"
+              className={`moneda3d-cara moneda3d-reverso${otra ? ' moneda3d-foto' : ''}`}
               style={{ transform: `translateZ(${-grosor / 2}px) rotateY(180deg)` }}
             >
-              <Reverso moneda={moneda} metal={metal} />
+              {otra ? <img src={otra} alt="" draggable="false" loading="lazy" /> : <Reverso moneda={moneda} metal={metal} />}
             </div>
           </div>
         </div>

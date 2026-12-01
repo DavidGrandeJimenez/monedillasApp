@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { api, useAccion, useApp } from '../api'
-import { filtrar, filtrosDesde, ordenar, plural, romano, siglo } from '../datos'
+import { filtrar, filtrosDesde, nombreCeca, ordenar, plural, romano, siglo } from '../datos'
 import { ir } from '../App'
 import Moneda3D from '../components/Moneda3D'
 import { Bandera } from '../components/Lamina'
@@ -53,7 +53,9 @@ export default function Ficha({ id, busqueda }) {
       <div className="ficha">
         <div className="ficha-moneda">
           <Moneda3D moneda={moneda} diametro={340} />
-          <p className="ficha-pista">Arrastra para girarla. Pulsa para ver el reverso grabado.</p>
+          <p className="ficha-pista">
+            Arrastra para girarla. Pulsa para ver {moneda.imagen_otra ? 'la otra cara' : 'el reverso grabado con sus datos'}.
+          </p>
         </div>
 
         <div className="ficha-texto">
@@ -83,7 +85,7 @@ export default function Ficha({ id, busqueda }) {
               {moneda.unidades.map((u) => (
                 <tr key={u.id}>
                   <td className="num">{u.anio ?? '¿?'}</td>
-                  {conCeca && <td>{u.ceca ? <><b>{u.ceca}</b> {u.ceca_nombre}</> : 'Sin marca'}</td>}
+                  {conCeca && <td>{u.ceca ? nombreCeca(u.ceca_nombre, u.ceca) : 'Sin marca'}</td>}
                   {conMonarca && <td>{u.monarca || 'Sin monarca'}</td>}
                 </tr>
               ))}

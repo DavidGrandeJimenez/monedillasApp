@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../api'
-import { plural } from '../datos'
+import { normalizar, plural } from '../datos'
 import Moneda3D from '../components/Moneda3D'
+
+// El color de la piel de cada tomo; los que no estén aquí, verde
+const TAPAS = { espana: 'roja', 'pasadas y muertas': 'gris', 'euro conmemorativas': 'azul' }
 
 const azar = (lista) => lista[Math.floor(Math.random() * lista.length)]
 
@@ -52,7 +55,7 @@ export default function Portada() {
         <h2 id="titulo-tomos" className="estante-titulo">Los tomos</h2>
         <div className="estante-balda">
           {tomos.map((c, i) => (
-            <a key={c.id} className={`tomo tomo-${i % 4}`} href={`#/coleccion?categoria=${c.id}`}>
+            <a key={c.id} className={`tomo tomo-${i % 4} tapa-${TAPAS[normalizar(c.nombre)] || 'verde'}`} href={`#/coleccion?categoria=${c.id}`}>
               <span className="tomo-lomo">
                 <span className="tomo-numero">{['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i] || i + 1}</span>
                 <span className="tomo-nombre">{c.nombre}</span>

@@ -36,7 +36,6 @@ export default function Lamina({ moneda, busqueda = '', conPais = false }) {
         <span className="lamina-brillo" aria-hidden="true" />
       </a>
       <figcaption>
-        <span className="lamina-fig">Fig. {moneda.id}.</span>{' '}
         <span className="lamina-titulo">{moneda.titulo}</span>
         <span className="lamina-datos">
           {conPais && <>{moneda.pais.nombre}, </>}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../api'
-import { normalizar, romano, siglo } from '../datos'
+import { nombreCeca, normalizar, romano, siglo } from '../datos'
 import { Barras, Columnas } from '../components/Graficas'
 import Lamina from '../components/Lamina'
 
@@ -34,6 +34,7 @@ export default function Estadisticas() {
     const paisId = Object.fromEntries(catalogos.paises.map((p) => [p.nombre, p.id]))
     const catId = Object.fromEntries(catalogos.categorias.map((c) => [c.nombre, c.id]))
     const q = encodeURIComponent
+    const letraCeca = Object.fromEntries(catalogos.cecas.map((c) => [c.nombre, c.letra]))
     const decadas = contar(monedas, (_, u) => (u.anio ? Math.floor(u.anio / 10) * 10 : null), medida)
     const [d0, d1] = [Math.min(...decadas.keys()), Math.max(...decadas.keys())]
     const filasDecadas = []
@@ -53,7 +54,7 @@ export default function Estadisticas() {
         (k) => `#/coleccion?categoria=${catId[k]}`),
       monarcas: ranking(contar(monedas, (_, u) => u.monarca, medida), undefined,
         (k) => `#/coleccion?monarca=${q(k)}&orden=anio&vista=laminas`),
-      cecas: ranking(contar(monedas, (_, u) => u.ceca_nombre, medida), undefined,
+      cecas: ranking(contar(monedas, (_, u) => u.ceca_nombre, medida), (k) => nombreCeca(k, letraCeca[k]),
         (k) => `#/coleccion?ceca=${q(k)}&orden=anio&vista=laminas`),
     }
   }, [monedas, catalogos, medida])

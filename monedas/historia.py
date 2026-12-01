@@ -29,24 +29,24 @@ REINADOS = {
         (1960, 9999, None, ["republica"]),
     ],
     "dinamarca": [
-        (1863, 1906, "Cristián IX", ["christian ix", "cristian ix"]),
-        (1906, 1912, "Federico VIII", ["frederik viii", "federico viii"]),
-        (1912, 1947, "Cristián X", ["christian x", "cristian x"]),
-        (1947, 1972, "Federico IX", ["frederik ix", "federico ix"]),
-        (1972, 2024, "Margarita II", ["margrethe ii", "margarita ii"]),
-        (2024, 9999, "Federico X", ["frederik x", "federico x"]),
+        (1863, 1906, "Christian IX", ["christian ix", "cristian ix"]),
+        (1906, 1912, "Frederik VIII", ["frederik viii", "federico viii"]),
+        (1912, 1947, "Christian X", ["christian x", "cristian x"]),
+        (1947, 1972, "Frederik IX", ["frederik ix", "federico ix"]),
+        (1972, 2024, "Margrethe II", ["margrethe ii", "margarita ii"]),
+        (2024, 9999, "Frederik X", ["frederik x", "federico x"]),
     ],
     "noruega": [
-        (1872, 1905, "Óscar II", ["oscar ii"]),
+        (1872, 1905, "Oscar II", ["oscar ii"]),
         (1905, 1957, "Haakon VII", ["haakon vii"]),
         (1957, 1991, "Olav V", ["olav v", "olaf v"]),
         (1991, 9999, "Harald V", ["harald v"]),
     ],
     "suecia": [
-        (1872, 1907, "Óscar II", ["oscar ii"]),
-        (1907, 1950, "Gustavo V", ["gustaf v", "gustav v", "gustavo v"]),
-        (1950, 1973, "Gustavo VI Adolfo", ["gustaf vi", "gustav vi", "gustavo vi"]),
-        (1973, 9999, "Carlos XVI Gustavo", ["carl xvi", "carlos xvi"]),
+        (1872, 1907, "Oscar II", ["oscar ii"]),
+        (1907, 1950, "Gustaf V", ["gustaf v", "gustav v", "gustavo v"]),
+        (1950, 1973, "Gustaf VI Adolf", ["gustaf vi", "gustav vi", "gustavo vi"]),
+        (1973, 9999, "Carl XVI Gustaf", ["carl xvi", "carlos xvi"]),
     ],
     "paises bajos": [
         (1849, 1890, "Guillermo III", ["willem iii", "guillermo iii"]),
@@ -82,11 +82,11 @@ REINADOS = {
         (1900, 1946, "Víctor Manuel III", ["victor manuel iii", "vittorio emanuele iii", "victor emmanuel iii"]),
     ],
     "monaco": [
-        (1856, 1889, "Carlos III", ["carlos iii", "charles iii"]),
-        (1889, 1922, "Alberto I", ["alberto i", "albert i"]),
-        (1922, 1949, "Luis II", ["luis ii", "louis ii"]),
-        (1949, 2005, "Rainiero III", ["rainiero iii", "rainier iii"]),
-        (2005, 9999, "Alberto II", ["alberto ii", "albert ii"]),
+        (1856, 1889, "Charles III", ["carlos iii", "charles iii"]),
+        (1889, 1922, "Albert Ier", ["alberto i", "albert i"]),
+        (1922, 1949, "Louis II", ["luis ii", "louis ii"]),
+        (1949, 2005, "Rainier III", ["rainiero iii", "rainier iii"]),
+        (2005, 9999, "Albert II", ["alberto ii", "albert ii"]),
     ],
     "japon": [
         (1868, 1912, "Mutsuhito (era Meiji)", ["meiji", "mutsuhito"]),
@@ -119,8 +119,8 @@ CATEGORIAS_CON_MONARCA = {"espana": "espana"}
 
 CECAS = {
     "alemania": {
-        "A": "Berlín", "B": "Hannover", "C": "Fráncfort", "D": "Múnich", "E": "Muldenhütten (Dresde)",
-        "F": "Stuttgart", "G": "Karlsruhe", "H": "Darmstadt", "J": "Hamburgo",
+        "A": "Berlin", "B": "Hannover", "C": "Frankfurt", "D": "München", "E": "Muldenhütten (Dresden)",
+        "F": "Stuttgart", "G": "Karlsruhe", "H": "Darmstadt", "J": "Hamburg",
     },
     "estados unidos": {
         "P": "Filadelfia", "D": "Denver", "S": "San Francisco", "W": "West Point", "O": "Nueva Orleans",

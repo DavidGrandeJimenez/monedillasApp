@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../api'
-import { FILTROS_VACIOS, ORDENES, busquedaDe, filtrar, filtrosDesde, ordenar, plural, romano } from '../datos'
+import { FILTROS_VACIOS, ORDENES, busquedaDe, filtrar, filtrosDesde, nombreCeca, ordenar, plural, romano } from '../datos'
 import Lamina, { Bandera } from '../components/Lamina'
 
 // Agrupar en entradas solo tiene sentido si el orden mantiene juntas las monedas de cada país
@@ -87,7 +87,7 @@ function Indice({ filtros, cambiar, catalogos, abierto, setAbierto }) {
         <Campo etiqueta="Ceca">
           <select value={filtros.ceca} onChange={set('ceca')}>
             <option value="">Todas</option>
-            {catalogos.cecas.map((c) => <option key={c.nombre}>{c.nombre}</option>)}
+            {catalogos.cecas.map((c) => <option key={c.nombre} value={c.nombre}>{nombreCeca(c.nombre, c.letra)}</option>)}
           </select>
         </Campo>
         <label className="casilla">

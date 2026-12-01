@@ -139,8 +139,9 @@ def test_ficha_catalogos_y_estadisticas(cliente):
 
     cat = cliente.get("/api/catalogos").json()
     assert [p["nombre"] for p in cat["paises"]] == ["Alemania", "Italia"]
-    assert cat["cecas"] == [{"nombre": "Hamburgo", "unidades": 1}, {"nombre": "Karlsruhe", "unidades": 1},
-                            {"nombre": "Stuttgart", "unidades": 1}]
+    assert cat["cecas"] == [{"nombre": "Hamburg", "letra": "J", "unidades": 1},
+                            {"nombre": "Karlsruhe", "letra": "G", "unidades": 1},
+                            {"nombre": "Stuttgart", "letra": "F", "unidades": 1}]
     assert cat["anios"] == {"min": 1921, "max": 1984}
 
     est = cliente.get("/api/estadisticas").json()
@@ -180,7 +181,7 @@ def test_crear_editar_y_borrar(con_sesion):
         "unidades": [{"anio": 1990, "ceca": "j"}]})
     assert r.status_code == 200
     assert r.json()["unidades"] == [{"id": r.json()["unidades"][0]["id"], "anio": 1990, "ceca": "J",
-                                     "ceca_nombre": "Hamburgo", "monarca": None}]
+                                     "ceca_nombre": "Hamburg", "monarca": None}]
     assert r.json()["pais"]["nombre"] == "Alemania"
 
     assert con_sesion.put(f"/api/monedas/{nueva['id']}", json={

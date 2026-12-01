@@ -68,6 +68,34 @@ MIGRACIONES = [
     CREATE INDEX unidades_anio ON unidades(anio);
     CREATE INDEX grupos_pais ON grupos(pais_id);
     """,
+    # 2: la otra cara de la moneda; monarcas nórdicos y de Mónaco y cecas alemanas con su nombre original
+    """
+    ALTER TABLE monedas ADD COLUMN imagen_otra TEXT;
+    CREATE TEMP TABLE renombrar (pais TEXT, antes TEXT, despues TEXT);
+    INSERT INTO renombrar VALUES
+        ('Dinamarca', 'Cristián IX', 'Christian IX'), ('Dinamarca', 'Federico VIII', 'Frederik VIII'),
+        ('Dinamarca', 'Cristián X', 'Christian X'), ('Dinamarca', 'Federico IX', 'Frederik IX'),
+        ('Dinamarca', 'Margarita II', 'Margrethe II'), ('Dinamarca', 'Federico X', 'Frederik X'),
+        ('Noruega', 'Óscar II', 'Oscar II'), ('Suecia', 'Óscar II', 'Oscar II'),
+        ('Suecia', 'Gustavo V', 'Gustaf V'), ('Suecia', 'Gustavo VI Adolfo', 'Gustaf VI Adolf'),
+        ('Suecia', 'Carlos XVI Gustavo', 'Carl XVI Gustaf'),
+        ('Mónaco', 'Carlos III', 'Charles III'), ('Mónaco', 'Alberto I', 'Albert Ier'),
+        ('Mónaco', 'Luis II', 'Louis II'), ('Mónaco', 'Rainiero III', 'Rainier III'),
+        ('Mónaco', 'Alberto II', 'Albert II');
+    UPDATE unidades SET monarca = (
+        SELECT r.despues FROM renombrar r
+        JOIN paises p ON p.nombre = r.pais JOIN grupos g ON g.pais_id = p.id JOIN monedas m ON m.grupo_id = g.id
+        WHERE m.id = unidades.moneda_id AND r.antes = unidades.monarca)
+    WHERE EXISTS (
+        SELECT 1 FROM renombrar r
+        JOIN paises p ON p.nombre = r.pais JOIN grupos g ON g.pais_id = p.id JOIN monedas m ON m.grupo_id = g.id
+        WHERE m.id = unidades.moneda_id AND r.antes = unidades.monarca);
+    DROP TABLE renombrar;
+    UPDATE unidades SET ceca_nombre = CASE ceca_nombre
+        WHEN 'Berlín' THEN 'Berlin' WHEN 'Fráncfort' THEN 'Frankfurt' WHEN 'Múnich' THEN 'München'
+        WHEN 'Muldenhütten (Dresde)' THEN 'Muldenhütten (Dresden)' WHEN 'Hamburgo' THEN 'Hamburg' END
+    WHERE ceca_nombre IN ('Berlín', 'Fráncfort', 'Múnich', 'Muldenhütten (Dresde)', 'Hamburgo');
+    """,
 ]
 
 
