@@ -285,3 +285,11 @@ def test_propuesta_sin_las_fechas_del_emisor(anonimo):
     alemania = conn.execute("SELECT id FROM paises WHERE nombre = 'Alemania'").fetchone()["id"]
     assert numista._propuesta(conn, "Alemania (1871-1948)")["pais_id"] == alemania
     assert numista._propuesta(conn, "Alemania")["pais_id"] == alemania
+
+
+def test_foto_de_numista_servida_por_la_api(cliente, numista_falso):
+    r = cliente.get("/api/numista/foto", params={"url": "https://en.numista.com/catalogue/photos/a-180.jpg"})
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg" and r.content[:3] == b"\xff\xd8\xff"
+    # Solo de Numista: la Raspberry no sirve para pedir cualquier dirección
+    assert cliente.get("/api/numista/foto", params={"url": "https://example.com/a.jpg"}).status_code == 409
+    assert cliente.get("/api/numista/foto", params={"url": "http://en.numista.com/a.jpg"}).status_code == 409

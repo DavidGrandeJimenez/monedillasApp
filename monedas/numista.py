@@ -158,6 +158,9 @@ def descargar_imagen(url: str, cliente: httpx.Client | None = None) -> bytes:
     finally:
         if propio:
             cliente.close()
+    if r.status_code == 403:
+        raise ErrorNumista("Numista no deja descargar esta foto desde la Raspberry (403). Guárdala desde su web y"
+                           " súbela con «Subir una foto»")
     if r.status_code != 200 or len(r.content) > MAX_IMAGEN:
         raise ErrorNumista(f"No se pudo descargar la imagen ({r.status_code})")
     return r.content

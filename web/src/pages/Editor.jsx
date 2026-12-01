@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, leerFichero, urlImagen, useAccion, useApp } from '../api'
+import { api, fotoNumista, leerFichero, urlImagen, useAccion, useApp } from '../api'
 import { ir } from '../App'
+
+/**
+ * Una foto de Numista: primero directa desde Numista y, si el navegador no puede cargarla (Cloudflare a veces
+ * bloquea las fotos incrustadas en otra web), a través de la Raspberry.
+ */
+function ImagenNumista({ src, ...resto }) {
+  const [viaPi, setViaPi] = useState(false)
+  useEffect(() => setViaPi(false), [src])
+  return <img src={viaPi ? fotoNumista(src) : src} onError={() => setViaPi(true)} {...resto} />
+}
 
 const pareceEnlace = (t) => /^\d+$/.test(t.trim()) || /numista\.com/i.test(t)
 
@@ -32,9 +42,8 @@ function BuscarNumista({ alElegir, alSaltar }) {
     }
   }
 
-  const enviar = async (e) => {
-    e.preventDefault()
-    if (!texto.trim()) return
+  const enviar = async () => {
+    if (!texto.trim() || ocupado) return
     if (pareceEnlace(texto)) return leerTipo(texto)
     setOcupado(true)
     setError('')
@@ -49,16 +58,19 @@ function BuscarNumista({ alElegir, alSaltar }) {
 
   return (
     <>
-      <form className="buscar-numista" onSubmit={enviar}>
+      {/* No es un <form>: va dentro del formulario de la moneda, y un formulario dentro de otro hace que el
+          navegador recargue la página en vez de consultar Numista. Intro y el botón llaman a enviar(). */}
+      <div className="buscar-numista" role="search">
         <label className="campo">
           <span className="campo-etiqueta">Enlace de Numista o texto para buscar</span>
           <input value={texto} onChange={(e) => setTexto(e.target.value)} autoFocus
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); enviar() } }}
             placeholder="https://es.numista.com/catalogue/pieces1234.html o «5 pesetas 1957»" />
         </label>
-        <button type="submit" className="boton" disabled={ocupado}>
+        <button type="button" className="boton" disabled={ocupado} onClick={enviar}>
           {ocupado ? 'Consultando Numista…' : pareceEnlace(texto) ? 'Leer la ficha' : 'Buscar'}
         </button>
-      </form>
+      </div>
       {error && <p className="error" role="alert">{error}</p>}
       {resultados && (
         <div className="resultados">
@@ -69,7 +81,7 @@ function BuscarNumista({ alElegir, alSaltar }) {
             {resultados.resultados.map((r) => (
               <li key={r.numista_id}>
                 <button type="button" className="resultado" onClick={() => leerTipo(String(r.numista_id))}>
-                  {r.anverso ? <img src={r.anverso} alt="" loading="lazy" /> : <span className="lamina-sinfoto">Sin foto</span>}
+                  {r.anverso ? <ImagenNumista src={r.anverso} alt="" loading="lazy" /> : <span className="lamina-sinfoto">Sin foto</span>}
                   <span><b>{r.titulo}</b><br />{r.emisor}{r.anio_min && `, ${r.anio_min}${r.anio_max && r.anio_max !== r.anio_min ? `–${r.anio_max}` : ''}`}</span>
                 </button>
               </li>
@@ -115,7 +127,7 @@ function ElegirCara({ tipo, cara, setCara }) {
         <label key={k} className={`cara-opcion${cara?.tipo === k ? ' cara-elegida' : ''}`}>
           <input type="radio" name="cara" checked={cara?.tipo === k}
             onChange={() => setCara({ tipo: k, url: tipo[k].imagen })} />
-          <img src={tipo[k].miniatura} alt="" />
+          <ImagenNumista src={tipo[k].miniatura} alt="" />
           <span className="cara-nombre">{nombre}</span>
           {tipo[k].copyright && <span className="cara-autor">Foto: {tipo[k].copyright}</span>}
         </label>

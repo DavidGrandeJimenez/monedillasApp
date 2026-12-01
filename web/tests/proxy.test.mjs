@@ -50,6 +50,14 @@ test('las imágenes conservan su caché permanente', async () => {
   respuestaPi = () => Response.json({ ok: true })
 })
 
+test('las fotos de Numista también se guardan en el navegador; el resto no', async () => {
+  respuestaPi = () => new Response('jpg', { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } })
+  const r = await pedir('/api/numista/foto?url=https%3A%2F%2Fen.numista.com%2Fa.jpg')
+  assert.equal(r.headers.get('Cache-Control'), 'public, max-age=86400')
+  respuestaPi = () => Response.json({ ok: true })
+  assert.equal((await pedir('/api/numista/tipo?ref=1')).headers.get('Cache-Control'), 'no-store')
+})
+
 test('las vistas previas no llegan a la Pi', async () => {
   const r = await pedir('/api/monedas', { host: 'abc123.monedillas.pages.dev' })
   assert.equal(r.status, 403)

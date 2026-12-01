@@ -14,7 +14,7 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, model_validator
 
 from api import acceso
@@ -319,3 +319,24 @@ def numista_buscar(q: str = Query(max_length=100), pagina: int = Query(default=1
 @app.get("/api/numista/tipo", dependencies=Escritura)
 def numista_tipo(ref: str = Query(max_length=300), conn=Depends(bd)):
     return numista.tipo(conn, ref)
+
+
+# Firmas de los formatos de imagen que sirve Numista
+_FORMATOS = ((b"\xff\xd8\xff", "image/jpeg"), (b"\x89PNG", "image/png"), (b"GIF8", "image/gif"))
+
+
+@app.get("/api/numista/foto", dependencies=Lectura)
+def numista_foto(url: str = Query(max_length=500)):
+    """Una foto de Numista servida desde aquí, para las miniaturas al elegir cara y en la búsqueda.
+
+    El navegador no puede pedirla directamente: Cloudflare (delante de Numista) a veces responde a las fotos
+    incrustadas en otra web con una comprobación anti-robots que las bloquea. Solo admite fotos de numista.com y no
+    gasta cuota de la API. Sin sesión porque una <img> no envía la cabecera Authorization.
+    """
+    datos = numista.descargar_imagen(url)
+    tipo = next((t for firma, t in _FORMATOS if datos.startswith(firma)), None)
+    if tipo is None and datos[:4] == b"RIFF" and datos[8:12] == b"WEBP":
+        tipo = "image/webp"
+    if tipo is None:
+        raise numista.ErrorNumista("Numista no ha devuelto una imagen")
+    return Response(datos, media_type=tipo, headers={"Cache-Control": "public, max-age=86400"})

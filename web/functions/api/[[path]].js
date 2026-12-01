@@ -68,7 +68,9 @@ async function reenviar({ request, env }) {
     return error(502, `La API de la Raspberry Pi ha fallado (error ${respuesta.status}). Mira el registro en la Pi: journalctl -u monedillas-api -n 50`)
   }
   const salida = new Response(respuesta.body, respuesta)
-  // Las fotos se llaman por su hash y no cambian nunca: que las guarde el navegador. El resto, siempre fresco.
-  if (!(url.pathname.startsWith('/api/imagenes/') && respuesta.ok)) salida.headers.set('Cache-Control', 'no-store')
+  // Las fotos (las propias, que se llaman por su hash, y las de Numista) no cambian: que las guarde el navegador.
+  // El resto, siempre fresco.
+  const esFoto = url.pathname.startsWith('/api/imagenes/') || url.pathname === '/api/numista/foto'
+  if (!(esFoto && respuesta.ok)) salida.headers.set('Cache-Control', 'no-store')
   return salida
 }
