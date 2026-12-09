@@ -366,7 +366,7 @@ export default function EditorObra({ id, busqueda }) {
 
           <Terminos etiqueta="Géneros" ayuda="Escribe uno y pulsa Intro" valores={form.generos}
             setValores={(v) => setForm((f) => ({ ...f, generos: v }))} sugerencias={sugerencias.generos} />
-          <Terminos etiqueta="Etiquetas" ayuda="Las tuyas: «con Laura», «verano 2023», «releer»…" valores={form.etiquetas}
+          <Terminos etiqueta="Etiquetas" ayuda="Las tuyas: «con Alicia», «verano 2023», «releer»…" valores={form.etiquetas}
             setValores={(v) => setForm((f) => ({ ...f, etiquetas: v }))} sugerencias={sugerencias.etiquetas} />
 
           <label className="campo">
