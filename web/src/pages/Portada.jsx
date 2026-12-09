@@ -58,7 +58,8 @@ export default function Portada() {
             <a key={c.id} className={`tomo tomo-${i % 4} tapa-${TAPAS[normalizar(c.nombre)] || 'verde'}`} href={`#/coleccion?categoria=${c.id}`}>
               <span className="tomo-lomo">
                 <span className="tomo-numero">{['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i] || i + 1}</span>
-                <span className="tomo-nombre">{c.nombre}</span>
+                <span className="tomo-nombre"
+                  style={{ '--letras': Math.max(...c.nombre.split(/\s+/).map((p) => p.length)) }}>{c.nombre}</span>
                 <span className="tomo-cuenta">{plural(c.monedas, 'moneda', 'monedas')}</span>
               </span>
             </a>

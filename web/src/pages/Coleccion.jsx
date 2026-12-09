@@ -165,14 +165,18 @@ function EditarEntrada({ moneda, porPais, catalogos, cerrar }) {
   )
 }
 
-/** Agrupa monedas seguidas del mismo grupo (columna del Excel) en entradas de enciclopedia. */
+/**
+ * Agrupa monedas seguidas del mismo grupo (columna del Excel) en entradas de enciclopedia. Una misma columna puede
+ * salir en varias entradas no seguidas (en el Excel, Dinamarca e Islandia se alternan), así que la clave lleva
+ * también la primera moneda: con claves repetidas React dejaba entradas viejas al filtrar.
+ */
 function enEntradas(monedas, porPais) {
   const entradas = []
   for (const m of monedas) {
-    const clave = porPais ? `p${m.pais.id}` : `g${m.grupo.id}`
+    const grupo = porPais ? `p${m.pais.id}` : `g${m.grupo.id}`
     const ultima = entradas.at(-1)
-    if (ultima?.clave === clave) ultima.monedas.push(m)
-    else entradas.push({ clave, moneda: m, monedas: [m] })
+    if (ultima?.grupo === grupo) ultima.monedas.push(m)
+    else entradas.push({ grupo, clave: `${grupo}-${m.id}`, moneda: m, monedas: [m] })
   }
   return entradas
 }

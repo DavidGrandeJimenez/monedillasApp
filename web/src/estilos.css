@@ -414,6 +414,12 @@ h3 {
   width: auto;
 }
 
+/* Búsqueda por nombre en el índice de países: una fila propia, sobre los continentes */
+.paises-buscar {
+  flex: 1 1 100%;
+  max-width: 24rem;
+}
+
 .campo-doble {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -788,8 +794,10 @@ h3 {
   flex-direction: column;
   align-items: center;
   height: 100%;
-  padding: 26px 6px 18px;
+  /* Abajo, por encima de los dos filetes dorados (a 18-23 px del borde), como arriba */
+  padding: 26px 6px 28px;
   color: #e9cf86;
+  container-type: size;
   border-radius: 3px 3px 0 0;
   background:
     linear-gradient(180deg, transparent 18px, var(--oro) 18px 19px, transparent 19px 22px, var(--oro) 22px 23px, transparent 23px),
@@ -806,13 +814,21 @@ h3 {
   border-bottom: 1px solid rgba(233, 207, 134, 0.6);
 }
 
+/*
+ * El nombre se parte en varias líneas (columnas, al ir en vertical) y la letra se achica si la palabra más larga
+ * (--letras, de Portada.jsx) no cabe en el alto que queda: si no, «Conmemorativas» empujaba la cuenta fuera del lomo.
+ * 100cqh es el alto del lomo sin el relleno; 4rem, lo que ocupan el número y la cuenta.
+ */
 .tomo-nombre {
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-variant: small-caps;
   letter-spacing: 0.08em;
-  font-size: 1.15rem;
+  font-size: min(1.15rem, calc((100cqh - 4rem) / (var(--letras, 8) * 0.62)));
+  line-height: 1.15;
   text-align: center;
 }
 

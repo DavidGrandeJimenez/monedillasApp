@@ -8,13 +8,16 @@ export default function Paises() {
   const accion = useAccion()
   const [continente, setContinente] = useState('')
   const [orden, setOrden] = useState('nombre')
+  const [buscar, setBuscar] = useState('')
 
   const paises = useMemo(() => {
-    const lista = catalogos.paises.filter((p) => p.monedas > 0 && (!continente || p.continente === continente))
+    const q = normalizar(buscar)
+    const lista = catalogos.paises.filter((p) => p.monedas > 0 && (!continente || p.continente === continente)
+      && (!q || normalizar(p.nombre).includes(q)))
     return orden === 'nombre'
       ? lista
       : [...lista].sort((a, b) => b.unidades - a.unidades || normalizar(a.nombre).localeCompare(normalizar(b.nombre)))
-  }, [catalogos, continente, orden])
+  }, [catalogos, continente, orden, buscar])
 
   // Por orden alfabético, con la letra de cada bloque como en un diccionario
   const bloques = useMemo(() => {
@@ -49,11 +52,20 @@ export default function Paises() {
   return (
     <div className="pagina pagina-paises">
       <header className="cabecera-pagina">
-        <p className="titulillo">{paises[0]?.nombre} — {paises.at(-1)?.nombre}</p>
+        <p className="titulillo">
+          {paises.length > 1 ? `${paises[0].nombre} — ${paises.at(-1).nombre}` : paises[0]?.nombre || 'Países'}
+        </p>
         <h1 className="cabeza">Índice de países</h1>
-        <p className="resumen">{plural(paises.length, 'país', 'países')}{continente && ` en ${continente}`}</p>
+        <p className="resumen">
+          {plural(paises.length, 'país', 'países')}{continente && ` en ${continente}`}{buscar.trim() && ` con «${buscar.trim()}»`}
+        </p>
         {conSesion && <p className="ayuda">Pulsa una bandera para subirla o cambiarla.</p>}
         <div className="controles">
+          <label className="campo campo-linea paises-buscar">
+            <span className="campo-etiqueta">Buscar</span>
+            <input type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)}
+              placeholder="Nombre del país…" autoComplete="off" />
+          </label>
           <div className="selector" role="group" aria-label="Continente">
             <button type="button" aria-pressed={!continente} onClick={() => setContinente('')}>
               Todos <span className="selector-num">{visibles.length}</span>
@@ -74,6 +86,7 @@ export default function Paises() {
         </div>
       </header>
 
+      {!paises.length && <p className="vacio">Ningún país con «{buscar.trim()}».</p>}
       {bloques.map((b) => (
         <section key={b.letra || 'todos'} className="bloque-letra" aria-label={b.letra ? `Letra ${b.letra}` : undefined}>
           {b.letra && <h2 className="letra-capital" aria-hidden="true">{b.letra}</h2>}
