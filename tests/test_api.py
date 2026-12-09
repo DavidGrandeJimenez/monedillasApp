@@ -29,6 +29,7 @@ def anonimo(tmp_path, monkeypatch, libro_excel):
     monkeypatch.setattr(acceso, "_fallos", acceso.defaultdict(acceso.deque))
     monkeypatch.setenv("MONEDAS_DB", str(tmp_path / "api.db"))
     monkeypatch.setenv("MONEDAS_IMAGENES", str(tmp_path / "imagenes"))
+    monkeypatch.setenv("BIBLIOTECA_DB", str(tmp_path / "biblioteca.db"))
     conn = db.conectar()
     guardar(excel.leer(str(libro_excel)), str(libro_excel), conn, db.carpeta_imagenes())
     conn.close()

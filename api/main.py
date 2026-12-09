@@ -18,8 +18,10 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, model_validator
 
-from api import acceso
+from api import acceso, biblioteca
 from api.acceso import Config, comprobar_clave, exigir_sesion
+from biblioteca import db as biblioteca_db
+from biblioteca.externo import ErrorExterno
 from monedas import coleccion, db, imagenes, numista
 from monedas.paises import CONTINENTES
 
@@ -30,6 +32,7 @@ NOMBRE_IMAGEN = re.compile(r"^[0-9a-f]{20}(-m)?\.webp$")
 @asynccontextmanager
 async def ciclo_vida(_app):
     db.conectar().close()  # crea o migra el esquema
+    biblioteca_db.conectar().close()
     yield
 
 
@@ -42,6 +45,7 @@ app = FastAPI(
     redoc_url=None,
 )
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.include_router(biblioteca.rutas)
 
 
 def bd():
@@ -66,6 +70,13 @@ async def no_valido(_req, exc):
 async def fallo_numista(req, exc):
     # Que quede en journalctl el motivo, no solo el 502
     logging.getLogger("uvicorn.error").warning("Numista: %s (%s %s)", exc, req.method, req.url.path)
+    return JSONResponse({"detail": str(exc)}, status_code=502)
+
+
+@app.exception_handler(ErrorExterno)
+async def fallo_externo(req, exc):
+    # Open Library, TMDB o RAWG: que quede en journalctl el motivo
+    logging.getLogger("uvicorn.error").warning("Biblioteca: %s (%s %s)", exc, req.method, req.url.path)
     return JSONResponse({"detail": str(exc)}, status_code=502)
 
 

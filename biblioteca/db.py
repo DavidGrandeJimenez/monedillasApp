@@ -1,0 +1,74 @@
+"""Base de datos SQLite de la Biblioteca, aparte de la de monedas: si una se estropea, la otra sigue.
+
+Esquema versionado con PRAGMA user_version, como monedas/db.py.
+"""
+import os
+import sqlite3
+from pathlib import Path
+
+from monedas.db import RAIZ
+
+TIPOS = ("pelicula", "serie", "videojuego", "libro")
+ESTADOS = ("terminado", "en_curso", "abandonado", "pendiente")
+CLASES = ("genero", "etiqueta")
+
+MIGRACIONES = [
+    # 1: esquema inicial
+    f"""
+    CREATE TABLE obras (
+        id INTEGER PRIMARY KEY,
+        tipo TEXT NOT NULL CHECK (tipo IN {TIPOS}),
+        titulo TEXT NOT NULL,
+        titulo_original TEXT NOT NULL DEFAULT '',
+        anio INTEGER,
+        autor TEXT NOT NULL DEFAULT '',          -- autor, dirección, creación o estudio, según el tipo
+        plataforma TEXT NOT NULL DEFAULT '',     -- videojuegos
+        temporadas INTEGER,                      -- series
+        paginas INTEGER,                         -- libros
+        descripcion TEXT NOT NULL DEFAULT '',
+        notas TEXT NOT NULL DEFAULT '',
+        estado TEXT NOT NULL DEFAULT 'terminado' CHECK (estado IN {ESTADOS}),
+        fecha TEXT,                              -- cuándo: AAAA, AAAA-MM o AAAA-MM-DD
+        portada TEXT,                            -- nombre de la imagen (como las fotos de monedas)
+        enlace TEXT,
+        creada TEXT NOT NULL DEFAULT (datetime('now')),
+        actualizada TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    -- Géneros y etiquetas libres de cada obra
+    CREATE TABLE terminos (
+        obra_id INTEGER NOT NULL REFERENCES obras(id) ON DELETE CASCADE,
+        clase TEXT NOT NULL CHECK (clase IN {CLASES}),
+        nombre TEXT NOT NULL,
+        PRIMARY KEY (obra_id, clase, nombre)
+    );
+    CREATE TABLE cache (
+        clave TEXT PRIMARY KEY,
+        json TEXT NOT NULL,
+        fecha TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX obras_tipo ON obras(tipo);
+    """,
+]
+
+
+def ruta_bd() -> Path:
+    return Path(os.environ.get("BIBLIOTECA_DB") or RAIZ / "data" / "biblioteca.db")
+
+
+def migrar(conn: sqlite3.Connection) -> None:
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    for numero, sql in enumerate(MIGRACIONES[version:], start=version + 1):
+        conn.executescript(f"BEGIN; {sql}; PRAGMA user_version = {numero}; COMMIT;")
+
+
+def conectar(ruta: str | Path | None = None, crear: bool = True) -> sqlite3.Connection:
+    ruta = Path(ruta) if ruta else ruta_bd()
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(ruta, timeout=10, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA busy_timeout = 10000")
+    if crear:
+        migrar(conn)
+    return conn

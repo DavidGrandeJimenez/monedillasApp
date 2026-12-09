@@ -66,6 +66,17 @@ export default function Portada() {
           ))}
         </div>
       </section>
+
+      <section className="cajon-seccion" aria-labelledby="titulo-cajon">
+        <h2 id="titulo-cajon" className="estante-titulo">En el mismo mueble</h2>
+        <a className="cajon" href="#/biblioteca">
+          <span className="cajon-portaetiquetas">
+            <span className="cajon-etiqueta">Biblioteca</span>
+          </span>
+          <span className="cajon-tirador" aria-hidden="true" />
+          <span className="cajon-texto">Películas, series, videojuegos y libros</span>
+        </a>
+      </section>
     </div>
   )
 }

@@ -64,6 +64,9 @@ MONEDAS_DESARROLLO=1 venv/Scripts/python -m uvicorn api.main:app --reload --port
 | `POST /api/sesion` | Contraseña → token de 30 días. 5 fallos en 15 min desde una IP la bloquean |
 | `POST/PUT/DELETE /api/monedas…`, `PUT …/imagen`, `POST/PUT /api/grupos…`, `PUT /api/paises/{id}`, `POST /api/categorias` | Cambios (con sesión). Al guardar, el monarca y el nombre de la ceca se calculan como en el importador |
 | `GET /api/numista/buscar?q=`, `GET /api/numista/tipo?ref=<url o número>` | Numista (con sesión), con caché de 30 días |
+| `GET /api/biblioteca/obras`, `GET /api/biblioteca/obras/{id}` | Biblioteca: todas las obras (con géneros y etiquetas) o una |
+| `POST/PUT/DELETE /api/biblioteca/obras…` | Cambios en la Biblioteca (con sesión). La portada llega como fichero o como URL de Open Library, TMDB o RAWG |
+| `GET /api/biblioteca/buscar?tipo=&q=`, `GET /api/biblioteca/detalle?tipo=&ref=` | Buscar para rellenar fichas (con sesión), con caché de 30 días: libros en Open Library (sin clave), películas y series en TMDB (`TMDB_TOKEN`), videojuegos en RAWG (`RAWG_API_KEY`) |
 
 Seguridad: todas las rutas salvo `/api/salud` exigen `X-Api-Key` (solo la conoce la función de Cloudflare Pages);
 escribir exige además `Authorization: Bearer <token>`. Ver `.env.example`.
@@ -89,6 +92,7 @@ Páginas:
 - **Países:** índice de la A a la Z por continente.
 - **Estadísticas:** cifras y gráficas por continente, siglo, década, país, categoría, monarca y ceca. Cada una se puede ver como tabla (la de monarcas sale como tabla de entrada) y cuenta ejemplares o monedas distintas.
 - **Añadir / editar** (con sesión): se pega el enlace de Numista o se busca, se elige el anverso, el reverso o una foto propia, y se completan los datos y los ejemplares.
+- **Biblioteca** (`#/biblioteca`, desde el cajón de la portada): películas, series, videojuegos y libros como fichas de un fichero de biblioteca. Filtros por tipo, estado (terminado, en curso, abandonado, pendiente), género, etiqueta y año, y vista de fichas o de portadas. Sin puntuaciones. Con sesión se añaden y editan fichas; se rellenan buscando en Open Library (libros, sin clave), TMDB (películas y series, en español; `TMDB_TOKEN`) o RAWG (videojuegos, en inglés salvo los géneros; `RAWG_API_KEY`). Al pie del fichero va la atribución que piden TMDB y RAWG. Su código está en `biblioteca/` (API) y `web/src/biblioteca/`, y su base de datos es aparte: `data/biblioteca.db` (`BIBLIOTECA_DB`), con su propia copia diaria. Las portadas van con las fotos de monedas.
 
 Todo en Times New Roman. Tiene modo nocturno y respeta «reducir movimiento».
 

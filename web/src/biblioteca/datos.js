@@ -1,0 +1,142 @@
+// Tipos, estados, filtros y orden de la Biblioteca. Toda la Biblioteca se carga una vez y se filtra aquí,
+// como la colección de monedas: cambiar un filtro es instantáneo.
+import { normalizar } from '../datos.js'
+
+export const TIPOS = {
+  pelicula: { uno: 'Película', varios: 'Películas', autor: 'Dirección', sexo: 'f' },
+  serie: { uno: 'Serie', varios: 'Series', autor: 'Creación', sexo: 'f' },
+  videojuego: { uno: 'Videojuego', varios: 'Videojuegos', autor: 'Estudio', sexo: 'm' },
+  libro: { uno: 'Libro', varios: 'Libros', autor: 'Autor', sexo: 'm' },
+}
+export const CLAVES_TIPO = Object.keys(TIPOS)
+
+// Cómo se dice cada estado según el tipo de obra
+const NOMBRES_ESTADO = {
+  pelicula: { terminado: 'Vista', en_curso: 'A medias', abandonado: 'Abandonada', pendiente: 'Pendiente' },
+  serie: { terminado: 'Vista', en_curso: 'Viéndola', abandonado: 'Abandonada', pendiente: 'Pendiente' },
+  videojuego: { terminado: 'Terminado', en_curso: 'Jugando', abandonado: 'Abandonado', pendiente: 'Pendiente' },
+  libro: { terminado: 'Leído', en_curso: 'Leyendo', abandonado: 'Abandonado', pendiente: 'Pendiente' },
+}
+export const ESTADOS = ['terminado', 'en_curso', 'abandonado', 'pendiente']
+export const ESTADOS_EN_GENERAL = { terminado: 'Terminadas', en_curso: 'En curso', abandonado: 'Abandonadas', pendiente: 'Pendientes' }
+export const nombreEstado = (tipo, estado) => NOMBRES_ESTADO[tipo]?.[estado] || estado
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
+  'noviembre', 'diciembre']
+
+/** «2019» → «2019»; «2019-08» → «agosto de 2019»; «2019-08-03» → «3 de agosto de 2019». */
+export function fechaLegible(fecha) {
+  if (!fecha) return ''
+  const [a, m, d] = fecha.split('-')
+  if (!m) return a
+  const mes = `${MESES[Number(m) - 1]} de ${a}`
+  return d ? `${Number(d)} de ${mes}` : mes
+}
+
+/** «Vista en agosto de 2019», «Leyendo desde 2024», «Pendiente». */
+export function fraseEstado(obra) {
+  const estado = nombreEstado(obra.tipo, obra.estado)
+  if (!obra.fecha || obra.estado === 'pendiente') return estado
+  const fecha = fechaLegible(obra.fecha)
+  const enDia = obra.fecha.length === 10
+  if (obra.estado === 'en_curso') return `${estado} desde ${enDia ? 'el ' : ''}${fecha}`
+  return `${estado} ${enDia ? 'el' : 'en'} ${fecha}`
+}
+
+export const FILTROS_VACIOS = {
+  tipo: '', q: '', estado: '', genero: '', etiqueta: '', cuando: '', orden: 'recientes', vista: 'fichas',
+}
+
+export const ORDENES = [
+  ['recientes', 'Lo último visto o leído'],
+  ['anadidas', 'Últimas añadidas'],
+  ['titulo', 'Por título'],
+  ['anio', 'Por año de la obra'],
+]
+
+function texto(o) {
+  if (!o._texto) {
+    o._texto = normalizar([o.titulo, o.titulo_original, o.autor, o.plataforma, o.descripcion, o.notas,
+      ...o.generos, ...o.etiquetas].join(' '))
+  }
+  return o._texto
+}
+
+const anioDe = (fecha) => (fecha ? fecha.slice(0, 4) : '')
+
+export function filtrar(obras, f) {
+  const palabras = normalizar(f.q).split(' ').filter(Boolean)
+  return obras.filter((o) =>
+    (!f.tipo || o.tipo === f.tipo)
+    && (!f.estado || o.estado === f.estado)
+    && (!f.genero || o.generos.includes(f.genero))
+    && (!f.etiqueta || o.etiquetas.includes(f.etiqueta))
+    && (!f.cuando || anioDe(o.fecha) === f.cuando)
+    && (!palabras.length || palabras.every((p) => texto(o).includes(p))))
+}
+
+const comparar = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+
+export function ordenar(obras, orden) {
+  const titulo = (o) => normalizar(o.titulo).replace(/^(el|la|los|las|un|una|the|a|an) /, '')
+  const claves = {
+    // Lo más reciente primero; lo que no tiene fecha (o está pendiente) al final, de lo último añadido a lo primero
+    recientes: (o) => [o.fecha && o.estado !== 'pendiente' ? 0 : 1, invertir(o.fecha || ''), -o.id],
+    anadidas: (o) => [-o.id],
+    titulo: (o) => [titulo(o), o.id],
+    anio: (o) => [o.anio ?? 9999, titulo(o)],
+  }
+  const clave = claves[orden] || claves.recientes
+  return [...obras].sort((a, b) => {
+    const [ka, kb] = [clave(a), clave(b)]
+    for (let i = 0; i < ka.length; i += 1) {
+      const c = comparar(ka[i], kb[i])
+      if (c) return c
+    }
+    return 0
+  })
+}
+
+// Para ordenar fechas de texto de más nueva a más vieja con el mismo comparador ascendente.
+// «2019» va detrás de «2019-08»: sin mes, se toma como el principio del año.
+function invertir(fecha) {
+  const completa = (fecha + '-00-00').slice(0, 10)
+  return [...completa].map((c) => (c >= '0' && c <= '9' ? String(9 - Number(c)) : c)).join('')
+}
+
+/** Los géneros o etiquetas que hay, con cuántas obras llevan cada uno, de más a menos usados. */
+export function recuento(obras, campo) {
+  const cuentas = new Map()
+  for (const o of obras) for (const t of o[campo]) cuentas.set(t, (cuentas.get(t) || 0) + 1)
+  return [...cuentas].map(([nombre, n]) => ({ nombre, n }))
+    .sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, 'es'))
+}
+
+export function filtrosDesde(busqueda) {
+  const p = new URLSearchParams(busqueda)
+  const f = { ...FILTROS_VACIOS }
+  for (const k of Object.keys(f)) if (p.has(k)) f[k] = p.get(k)
+  return f
+}
+
+export function busquedaDe(filtros) {
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(filtros)) if (v !== '' && v !== FILTROS_VACIOS[k]) p.set(k, v)
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+
+/** «una película», «3 libros» */
+export function cuantas(n, tipo) {
+  const t = TIPOS[tipo]
+  if (n === 1) return `${t.sexo === 'f' ? 'una' : 'un'} ${t.uno.toLowerCase()}`
+  return `${n.toLocaleString('es-ES')} ${t.varios.toLowerCase()}`
+}
+
+/** El nombre de la web de un enlace, si es una de las fuentes: «TMDB», «RAWG», «Open Library». */
+export function fuenteDe(enlace) {
+  if (/themoviedb\.org/.test(enlace || '')) return 'TMDB'
+  if (/rawg\.io/.test(enlace || '')) return 'RAWG'
+  if (/openlibrary\.org/.test(enlace || '')) return 'Open Library'
+  return null
+}

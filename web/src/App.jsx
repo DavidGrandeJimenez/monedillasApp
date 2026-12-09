@@ -7,13 +7,14 @@ import Paises from './pages/Paises'
 import Estadisticas from './pages/Estadisticas'
 import Editor from './pages/Editor'
 import Entrar from './pages/Entrar'
+import Biblioteca from './biblioteca/Biblioteca'
 
 // Rutas con hash (#/coleccion?pais=3): funcionan en Cloudflare Pages sin reglas de reescritura
 function leerRuta() {
   const hash = window.location.hash.replace(/^#\/?/, '')
   const [camino, busqueda = ''] = hash.split('?')
-  const [seccion = '', param] = camino.split('/')
-  return { seccion, param, busqueda }
+  const [seccion = '', param, param2] = camino.split('/')
+  return { seccion, param, param2, busqueda }
 }
 
 export const ir = (ruta) => {
@@ -27,12 +28,24 @@ const SECCIONES = [
   { ruta: 'estadisticas', nombre: 'Estadísticas' },
 ]
 
-function Lomo({ actual, conSesion }) {
-  const secciones = conSesion ? [...SECCIONES, { ruta: 'anadir', nombre: 'Añadir' }] : SECCIONES
+// La Biblioteca tiene su propio lomo, de roble en vez de piel, con la vuelta a Monedillas
+const SECCIONES_BIBLIOTECA = [
+  { ruta: 'biblioteca', nombre: 'Fichero' },
+  { ruta: '', nombre: 'Monedillas' },
+]
+
+function Lomo({ actual, conSesion, biblioteca = false }) {
+  let secciones = biblioteca ? SECCIONES_BIBLIOTECA : SECCIONES
+  if (conSesion) {
+    secciones = biblioteca
+      ? [secciones[0], { ruta: 'biblioteca/anadir', nombre: 'Añadir' }, ...secciones.slice(1)]
+      : [...secciones, { ruta: 'anadir', nombre: 'Añadir' }]
+  }
+  const entrar = biblioteca ? 'biblioteca/entrar' : 'entrar'
   return (
-    <nav className="lomo" aria-label="Secciones">
-      <a className="lomo-titulo" href="#/" aria-label="Monedillas, portada">
-        <span>Monedillas</span>
+    <nav className={`lomo${biblioteca ? ' lomo-biblioteca' : ''}`} aria-label="Secciones">
+      <a className="lomo-titulo" href={biblioteca ? '#/biblioteca' : '#/'} aria-label={biblioteca ? 'Biblioteca, fichero' : 'Monedillas, portada'}>
+        <span>{biblioteca ? 'Biblioteca' : 'Monedillas'}</span>
       </a>
       <ul>
         {secciones.map((s) => (
@@ -44,10 +57,10 @@ function Lomo({ actual, conSesion }) {
         ))}
         {/* En el móvil la barra no tiene sitio para el pie del lomo: la sesión va como una sección más */}
         <li className="lomo-solo-movil">
-          <a href="#/entrar" aria-current={actual === 'entrar' ? 'page' : undefined}>{conSesion ? 'Sesión' : 'Entrar'}</a>
+          <a href={`#/${entrar}`} aria-current={actual === entrar ? 'page' : undefined}>{conSesion ? 'Sesión' : 'Entrar'}</a>
         </li>
       </ul>
-      <a className="lomo-sesion" href="#/entrar">{conSesion ? 'Sesión abierta' : 'Entrar'}</a>
+      <a className="lomo-sesion" href={`#/${entrar}`}>{conSesion ? 'Sesión abierta' : 'Entrar'}</a>
     </nav>
   )
 }
@@ -129,8 +142,12 @@ export default function App() {
     },
   }), [datos, recargar, avisar, conSesion])
 
+  const enBiblioteca = ruta.seccion === 'biblioteca'
   let pagina
-  if (datos.error && !datos.monedas) {
+  if (enBiblioteca) {
+    // La Biblioteca no necesita las monedas: carga sus propios datos
+    pagina = <Biblioteca sub={ruta.param} id={Number(ruta.param2)} busqueda={ruta.busqueda} />
+  } else if (datos.error && !datos.monedas) {
     pagina = (
       <section className="pagina pagina-vacia">
         <h1 className="cabeza">La colección no se puede abrir</h1>
@@ -155,8 +172,9 @@ export default function App() {
 
   return (
     <Contexto.Provider value={contexto}>
-      <div className="libro">
-        <Lomo actual={ruta.seccion} conSesion={conSesion} />
+      <div className={`libro${enBiblioteca ? ' libro-biblioteca' : ''}`}>
+        <Lomo conSesion={conSesion} biblioteca={enBiblioteca}
+          actual={enBiblioteca ? ['biblioteca', ...(['anadir', 'entrar'].includes(ruta.param) ? [ruta.param] : [])].join('/') : ruta.seccion} />
         <main className="hoja">{pagina}</main>
       </div>
       <Avisos avisos={avisos} />
