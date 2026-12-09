@@ -151,8 +151,9 @@ export default function Fichero({ busqueda }) {
 
       <p className="bib-creditos">
         Datos y portadas de <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>,{' '}
-        <a href="https://rawg.io" target="_blank" rel="noopener noreferrer">RAWG</a> y{' '}
-        <a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a>.
+        <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB</a>,{' '}
+        <a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a> y, en algunas
+        fichas, <a href="https://rawg.io" target="_blank" rel="noopener noreferrer">RAWG</a>.
         Esta web usa la API de TMDB, pero TMDB no la respalda ni la certifica.
       </p>
     </div>

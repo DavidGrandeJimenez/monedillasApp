@@ -133,9 +133,10 @@ export function cuantas(n, tipo) {
   return `${n.toLocaleString('es-ES')} ${t.varios.toLowerCase()}`
 }
 
-/** El nombre de la web de un enlace, si es una de las fuentes: «TMDB», «RAWG», «Open Library». */
+/** El nombre de la web de un enlace, si es una de las fuentes: «TMDB», «IGDB», «Open Library». */
 export function fuenteDe(enlace) {
   if (/themoviedb\.org/.test(enlace || '')) return 'TMDB'
+  if (/igdb\.com/.test(enlace || '')) return 'IGDB'
   if (/rawg\.io/.test(enlace || '')) return 'RAWG'
   if (/openlibrary\.org/.test(enlace || '')) return 'Open Library'
   return null

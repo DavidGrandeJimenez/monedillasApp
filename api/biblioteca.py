@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from api.acceso import comprobar_clave, exigir_sesion
 from biblioteca import db as bdb
-from biblioteca import externo, obras, openlibrary, rawg, tmdb
+from biblioteca import externo, igdb, obras, openlibrary, tmdb
 from monedas import db as mdb
 
 MAX_IMAGEN = 10 * 1024 * 1024
@@ -32,7 +32,7 @@ def bd():
 
 
 class PortadaEntrada(BaseModel):
-    """La portada llega como URL de Open Library, TMDB o RAWG (se descarga aquí) o como fichero en base64."""
+    """La portada llega como URL de Open Library, TMDB o IGDB (se descarga aquí) o como fichero en base64."""
     url: str | None = Field(default=None, max_length=500)
     datos_base64: str | None = None
 
@@ -145,7 +145,7 @@ def borrar(obra_id: int, conn=Depends(bd)):
     obras.borrar(conn, obra_id)
 
 
-# Buscar fichas fuera para rellenarlas: libros en Open Library, películas y series en TMDB, videojuegos en RAWG.
+# Buscar fichas fuera para rellenarlas: libros en Open Library, películas y series en TMDB, videojuegos en IGDB.
 # Solo con sesión, para que nadie use la Raspberry (y sus claves) como buscador.
 
 
@@ -157,7 +157,7 @@ def buscar(tipo: Literal[bdb.TIPOS], q: str = Query(max_length=150), conn=Depend
     if tipo == "libro":
         resultados = openlibrary.buscar(conn, q)
     elif tipo == "videojuego":
-        resultados = rawg.buscar(conn, q)
+        resultados = igdb.buscar(conn, q)
     else:
         resultados = tmdb.buscar(conn, tipo, q)
     return {"resultados": resultados}
@@ -169,5 +169,5 @@ def detalle(tipo: Literal[bdb.TIPOS], ref: str = Query(max_length=40), conn=Depe
     if tipo == "libro":
         return openlibrary.detalle(conn, ref)
     if tipo == "videojuego":
-        return rawg.detalle(conn, ref)
+        return igdb.detalle(conn, ref)
     return tmdb.detalle(conn, tipo, ref)

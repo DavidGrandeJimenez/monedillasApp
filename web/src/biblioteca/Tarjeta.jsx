@@ -3,7 +3,7 @@ import { urlImagen } from '../api'
 import { TIPOS, fraseEstado } from './datos'
 
 /**
- * La imagen de una portada. Si es apaisada (RAWG da capturas del juego, no carátulas), lleva la clase
+ * La imagen de una portada. Si es apaisada (las capturas que daba RAWG o una subida a mano), lleva la clase
  * «bib-apaisada» y se ve entera en su forma en vez de recortarse para llenar un hueco de carátula.
  */
 export function ImagenPortada({ className = '', ...props }) {

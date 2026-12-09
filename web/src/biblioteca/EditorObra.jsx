@@ -77,10 +77,10 @@ const FUENTES = {
   libro: { nombre: 'Open Library', etiqueta: 'Título o autor', ejemplo: '«El nombre de la rosa» o «Umberto Eco»' },
   pelicula: { nombre: 'TMDB', etiqueta: 'Título', ejemplo: '«El viaje de Chihiro»' },
   serie: { nombre: 'TMDB', etiqueta: 'Título', ejemplo: '«Twin Peaks»' },
-  videojuego: { nombre: 'RAWG', etiqueta: 'Título', ejemplo: '«Breath of the Wild»' },
+  videojuego: { nombre: 'IGDB', etiqueta: 'Título', ejemplo: '«Breath of the Wild»' },
 }
 
-/** Buscar la obra fuera (Open Library, TMDB o RAWG) y rellenar la ficha con lo que tenga. */
+/** Buscar la obra fuera (Open Library, TMDB o IGDB) y rellenar la ficha con lo que tenga. */
 function BuscarFuera({ tipo, alElegir }) {
   const fuente = FUENTES[tipo]
   const [texto, setTexto] = useState('')
@@ -128,7 +128,7 @@ function BuscarFuera({ tipo, alElegir }) {
       {error && <p className="error" role="alert">{error}</p>}
       {resultados && (
         resultados.length ? (
-          <ul className={`bib-resultados${tipo === 'videojuego' ? ' bib-resultados-apaisados' : ''}`}>
+          <ul className="bib-resultados">
             {resultados.map((r) => (
               <li key={r.ref}>
                 <button type="button" className="bib-resultado" onClick={() => elegir(r)} disabled={ocupado}>
@@ -155,7 +155,7 @@ export default function EditorObra({ id, busqueda }) {
   const accion = useAccionBiblioteca()
   const existente = id ? obras.find((o) => o.id === id) : null
   const [form, setForm] = useState(() => (existente ? desdeObra(existente) : vacio()))
-  const [portada, setPortada] = useState(null) // { datos } subida o { url } de Open Library, TMDB o RAWG
+  const [portada, setPortada] = useState(null) // { datos } subida o { url } de Open Library, TMDB o IGDB
   const [quitarPortada, setQuitarPortada] = useState(false)
   const [temas, setTemas] = useState([])
   const [guardando, setGuardando] = useState(false)

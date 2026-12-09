@@ -75,7 +75,7 @@ async def fallo_numista(req, exc):
 
 @app.exception_handler(ErrorExterno)
 async def fallo_externo(req, exc):
-    # Open Library, TMDB o RAWG: que quede en journalctl el motivo
+    # Open Library, TMDB o IGDB: que quede en journalctl el motivo
     logging.getLogger("uvicorn.error").warning("Biblioteca: %s (%s %s)", exc, req.method, req.url.path)
     return JSONResponse({"detail": str(exc)}, status_code=502)
 

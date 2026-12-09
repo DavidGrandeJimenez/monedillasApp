@@ -618,7 +618,7 @@ a.bib-ficha:focus-visible {
   background: var(--carton-guia);
 }
 
-/* Portadas apaisadas (las capturas de RAWG): enteras y en su forma, sin recortar.
+/* Portadas apaisadas (las capturas que daba RAWG o subidas a mano): enteras y en su forma, sin recortar.
    En la ficha y el editor ocupan el ancho del hueco con su altura; en la cuadrícula de portadas se centran en
    el hueco de carátula sobre cartulina; en la ficha pequeña, algo más anchas que una carátula. */
 .bib-portadas .bib-portada img.bib-apaisada,
@@ -648,13 +648,6 @@ a.bib-ficha:focus-visible {
   height: auto;
   aspect-ratio: auto;
   align-self: flex-start;
-}
-
-/* RAWG da capturas apaisadas, no carátulas */
-.bib-resultados-apaisados .bib-resultado img,
-.bib-resultados-apaisados .bib-resultado-sin {
-  width: 4.6rem;
-  height: 2.6rem;
 }
 
 .bib-creditos {

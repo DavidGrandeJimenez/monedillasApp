@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from biblioteca import db as bdb
-from biblioteca import externo
+from biblioteca import externo, igdb
 from tests.test_api import anonimo, cliente, con_sesion, png_base64  # noqa: F401 (fixtures)
 
 LIBRO = {
@@ -51,14 +51,18 @@ def test_datos_no_validos(con_sesion, cambio):
 
 @pytest.fixture
 def fuentes(monkeypatch):
-    """Open Library, TMDB y RAWG de mentira: guarda cada petición (URL y cabeceras)."""
-    llamadas = []
+    """Open Library, TMDB, IGDB y Twitch de mentira: guarda cada petición (URL y cabeceras)."""
+    class Llamadas(list):
+        pass
+
+    llamadas, tokens = Llamadas(), []
+    token_valido = ["token-1"]
     png = base64.b64decode(png_base64("yellow"))
 
     def responder(peticion: httpx.Request):
         llamadas.append(peticion)
         host, ruta = peticion.url.host, peticion.url.path
-        if host in ("covers.openlibrary.org", "image.tmdb.org", "media.rawg.io"):
+        if host in ("covers.openlibrary.org", "image.tmdb.org", "images.igdb.com"):
             return httpx.Response(200, content=png)
         if host == "openlibrary.org" and ruta == "/search.json":
             return httpx.Response(200, json={"docs": [
@@ -86,25 +90,39 @@ def fuentes(monkeypatch):
                     "name": "Twin Peaks", "original_name": "Twin Peaks", "first_air_date": "1990-04-08",
                     "number_of_seasons": 2, "created_by": [{"name": "David Lynch"}, {"name": "Mark Frost"}],
                     "genres": [{"name": "Misterio"}], "overview": "", "poster_path": None})
-        if host == "api.rawg.io":
-            if peticion.url.params.get("key") != "clave-rawg":
+        if host == "id.twitch.tv":
+            tokens.append(peticion.url.params.get("client_id"))
+            if peticion.url.params.get("client_secret") != "secreto-igdb":
+                return httpx.Response(400, json={"message": "invalid client secret"})
+            return httpx.Response(200, json={"access_token": f"token-{len(tokens)}", "expires_in": 5000000})
+        if host == "api.igdb.com":
+            if peticion.headers.get("Client-ID") != "id-igdb" or peticion.headers.get("Authorization") != f"Bearer {token_valido[0]}":
                 return httpx.Response(401)
-            if ruta == "/api/games":
-                return httpx.Response(200, json={"results": [
-                    {"id": 22511, "name": "Zelda BOTW", "released": "2017-03-03", "background_image": "https://media.rawg.io/z.jpg",
-                     "platforms": [{"platform": {"name": "Nintendo Switch"}}, {"platform": {"name": "Wii U"}}]}]})
-            if ruta == "/api/games/22511":
-                return httpx.Response(200, json={
-                    "name": "Zelda BOTW", "slug": "zelda-botw", "released": "2017-03-03", "description_raw": "Link wakes up.",
-                    "developers": [{"name": "Nintendo"}], "genres": [{"name": "Action"}, {"name": "Open World"}],
-                    "platforms": [{"platform": {"name": "Nintendo Switch"}}], "background_image": "https://media.rawg.io/z.jpg"})
+            consulta = peticion.content.decode()
+            if consulta.startswith('search "zelda'):
+                return httpx.Response(200, json=[
+                    {"id": 7346, "name": "The Legend of Zelda: Breath of the Wild", "first_release_date": 1488499200,
+                     "cover": {"image_id": "co3p2d"}, "platforms": [{"name": "Nintendo Switch"}, {"name": "Wii U"}]}])
+            if "where id = 7346;" in consulta:
+                return httpx.Response(200, json=[{
+                    "id": 7346, "name": "The Legend of Zelda: Breath of the Wild", "first_release_date": 1488499200,
+                    "summary": "Link wakes up.", "url": "https://www.igdb.com/games/the-legend-of-zelda-breath-of-the-wild",
+                    "cover": {"image_id": "co3p2d"}, "genres": [{"name": "Adventure"}, {"name": "Open World"}],
+                    "platforms": [{"name": "Nintendo Switch"}],
+                    "involved_companies": [{"developer": True, "company": {"name": "Nintendo EPD"}},
+                                           {"developer": False, "company": {"name": "Nintendo"}}]}])
+            if "where id = 1;" in consulta:
+                return httpx.Response(200, json=[])
         return httpx.Response(404)
 
     clase_real = httpx.Client
     monkeypatch.setattr(externo.httpx, "Client",
                         lambda **kw: clase_real(transport=httpx.MockTransport(responder), **kw))
     monkeypatch.setenv("TMDB_TOKEN", "token-tmdb")
-    monkeypatch.setenv("RAWG_API_KEY", "clave-rawg")
+    monkeypatch.setenv("IGDB_CLIENT_ID", "id-igdb")
+    monkeypatch.setenv("IGDB_CLIENT_SECRET", "secreto-igdb")
+    monkeypatch.setattr(igdb, "_token", {"valor": None, "caduca": 0.0})
+    llamadas.tokens, llamadas.token_valido = tokens, token_valido
     return llamadas
 
 
@@ -149,25 +167,43 @@ def test_peliculas_y_series_en_tmdb(con_sesion, fuentes):
     assert obra.status_code == 201 and obra.json()["portada"]
 
 
-def test_videojuegos_en_rawg_sin_guardar_la_clave(con_sesion, fuentes):
+def test_videojuegos_en_igdb_con_caratula_y_token_de_twitch(con_sesion, fuentes):
     [zelda] = buscar(con_sesion, "videojuego", "zelda")
     assert zelda["plataforma"] == "Nintendo Switch, Wii U" and zelda["anio"] == 2017
-    ficha = detalle(con_sesion, "videojuego", "22511")
-    assert ficha["autor"] == "Nintendo" and ficha["generos"] == ["Acción", "Open World"]
-    assert ficha["enlace"] == "https://rawg.io/games/zelda-botw"
-    # La clave va en la petición, pero no en la caché de la base de datos
+    assert zelda["miniatura"] == "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/co3p2d.jpg"
+    ficha = detalle(con_sesion, "videojuego", "7346")
+    assert ficha["autor"] == "Nintendo EPD" and ficha["generos"] == ["Aventura", "Open World"]
+    assert ficha["portada"] == "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co3p2d.jpg"
+    assert ficha["enlace"] == "https://www.igdb.com/games/the-legend-of-zelda-breath-of-the-wild"
+    assert fuentes.tokens == ["id-igdb"]  # un solo token para las dos consultas
+    assert con_sesion.get("/api/biblioteca/detalle", params={"tipo": "videojuego", "ref": "1"}).status_code == 404
+    obra = con_sesion.post("/api/biblioteca/obras", json={"tipo": "videojuego", "titulo": "Zelda",
+                                                          "portada": {"url": ficha["portada"]}})
+    assert obra.status_code == 201 and obra.json()["portada"]
+    # Ni el secreto ni el token quedan en la caché de la base de datos
     conn = bdb.conectar()
-    assert not [c for (c,) in conn.execute("SELECT clave FROM cache") if "clave-rawg" in c]
+    assert not [c for (c,) in conn.execute("SELECT clave FROM cache") if "secreto" in c or "token-" in c]
     conn.close()
+
+
+def test_igdb_renueva_el_token_si_lo_rechaza(con_sesion, fuentes):
+    buscar(con_sesion, "videojuego", "zelda")
+    fuentes.token_valido[0] = "token-2"  # Twitch ha dado por caducado el primero
+    assert detalle(con_sesion, "videojuego", "7346")["autor"] == "Nintendo EPD"
+    assert len(fuentes.tokens) == 2
 
 
 def test_sin_claves_lo_dice(con_sesion, fuentes, monkeypatch):
     monkeypatch.delenv("TMDB_TOKEN")
-    monkeypatch.delenv("RAWG_API_KEY")
+    monkeypatch.delenv("IGDB_CLIENT_ID")
     r = con_sesion.get("/api/biblioteca/buscar", params={"tipo": "serie", "q": "twin"})
     assert r.status_code == 502 and "TMDB_TOKEN" in r.json()["detail"]
     r = con_sesion.get("/api/biblioteca/buscar", params={"tipo": "videojuego", "q": "zelda"})
-    assert r.status_code == 502 and "RAWG_API_KEY" in r.json()["detail"]
+    assert r.status_code == 502 and "IGDB_CLIENT_ID" in r.json()["detail"]
+    monkeypatch.setenv("IGDB_CLIENT_ID", "id-igdb")
+    monkeypatch.setenv("IGDB_CLIENT_SECRET", "otro")
+    r = con_sesion.get("/api/biblioteca/buscar", params={"tipo": "videojuego", "q": "zelda"})
+    assert r.status_code == 502 and "Twitch no acepta" in r.json()["detail"]
     monkeypatch.setenv("TMDB_TOKEN", "otro")
     r = con_sesion.get("/api/biblioteca/buscar", params={"tipo": "serie", "q": "twin"})
     assert r.status_code == 502 and "no acepta la clave" in r.json()["detail"]
@@ -180,5 +216,5 @@ def test_buscar_exige_sesion_y_tipo(cliente, con_sesion):
 
 
 def test_portada_solo_de_las_fuentes(con_sesion):
-    r = con_sesion.post("/api/biblioteca/obras", json=LIBRO | {"portada": {"url": "https://media.rawg.io.evil.com/x.jpg"}})
+    r = con_sesion.post("/api/biblioteca/obras", json=LIBRO | {"portada": {"url": "https://images.igdb.com.evil.com/x.jpg"}})
     assert r.status_code == 409
