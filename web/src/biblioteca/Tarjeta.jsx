@@ -1,5 +1,18 @@
+import { useState } from 'react'
 import { urlImagen } from '../api'
 import { TIPOS, fraseEstado } from './datos'
+
+/**
+ * La imagen de una portada. Si es apaisada (RAWG da capturas del juego, no carátulas), lleva la clase
+ * «bib-apaisada» y se ve entera en su forma en vez de recortarse para llenar un hueco de carátula.
+ */
+export function ImagenPortada({ className = '', ...props }) {
+  const [apaisada, setApaisada] = useState(false)
+  return (
+    <img {...props} className={`${className}${apaisada ? ' bib-apaisada' : ''}`.trim() || undefined}
+      onLoad={(e) => setApaisada(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight * 1.05)} />
+  )
+}
 
 /** Una ficha de cartulina del fichero: cabecera con el tipo y el año, regla roja, datos a máquina y el agujero. */
 export default function Tarjeta({ obra, busqueda = '' }) {
@@ -11,7 +24,7 @@ export default function Tarjeta({ obra, busqueda = '' }) {
         {obra.anio && <span>{obra.anio}</span>}
       </span>
       <span className="bib-ficha-cuerpo">
-        {portada && <img className="bib-ficha-portada" src={portada} alt="" loading="lazy" decoding="async" />}
+        {portada && <ImagenPortada className="bib-ficha-portada" src={portada} alt="" loading="lazy" decoding="async" />}
         <span className="bib-ficha-texto">
           <span className="bib-ficha-titulo">{obra.titulo}</span>
           {obra.autor && <span>{obra.autor}</span>}
@@ -30,7 +43,7 @@ export function Portada({ obra, busqueda = '' }) {
   return (
     <a className="bib-portada" href={`#/biblioteca/obra/${obra.id}${busqueda}`}>
       {portada
-        ? <img src={portada} alt="" loading="lazy" decoding="async" />
+        ? <ImagenPortada src={portada} alt="" loading="lazy" decoding="async" />
         : <span className="bib-portada-vacia">{obra.titulo}</span>}
       <span className="bib-portada-pie">
         <span className="bib-portada-titulo">{obra.titulo}</span>

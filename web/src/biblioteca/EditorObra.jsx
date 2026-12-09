@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react'
 import { api, leerFichero, urlImagen, useApp } from '../api'
 import { ir } from '../App'
 import { useAccionBiblioteca, useBiblioteca } from './Biblioteca'
+import { ImagenPortada } from './Tarjeta'
 import { CLAVES_TIPO, ESTADOS, TIPOS, nombreEstado, recuento } from './datos'
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre',
@@ -269,7 +270,7 @@ export default function EditorObra({ id, busqueda }) {
           <div className="bib-editor-rejilla">
             <div className="bib-editor-portada">
               <label className="bib-portada-subir">
-                {vista ? <img src={vista} alt="" /> : <span className="bib-portada-vacia">Sin portada</span>}
+                {vista ? <ImagenPortada key={vista} src={vista} alt="" /> : <span className="bib-portada-vacia">Sin portada</span>}
                 <span className="enlace-boton">{vista ? 'Cambiar la portada' : 'Subir una portada'}</span>
                 <input type="file" accept="image/*" className="visualmente-oculto" onChange={subirPortada} />
               </label>

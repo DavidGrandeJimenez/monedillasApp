@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { api, urlImagen, useApp } from '../api'
 import { ir } from '../App'
 import { useAccionBiblioteca, useBiblioteca } from './Biblioteca'
+import { ImagenPortada } from './Tarjeta'
 import { TIPOS, filtrar, filtrosDesde, fraseEstado, fuenteDe, ordenar } from './datos'
 
 /** Una línea de la ficha: «Dirección: Quentin Tarantino». */
@@ -58,7 +59,7 @@ export default function FichaObra({ id, busqueda }) {
           {obra.anio && <span>{obra.anio}</span>}
         </div>
         <div className="bib-ficha-cuerpo">
-          {portada && <img className="bib-ficha-portada" src={portada} alt={`Portada de ${obra.titulo}`} />}
+          {portada && <ImagenPortada className="bib-ficha-portada" src={portada} alt={`Portada de ${obra.titulo}`} />}
           <div className="bib-ficha-texto">
             <h1 className="bib-ficha-titulo">{obra.titulo}</h1>
             {obra.titulo_original && obra.titulo_original !== obra.titulo && (
