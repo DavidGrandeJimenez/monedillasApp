@@ -5,6 +5,7 @@ import { useBiblioteca } from './Biblioteca'
 import { Selector } from './Fichero'
 import {
   FILTROS_VACIOS, ORDENES_SITIOS, busquedaDe, categoriasDe, dominio, enlaceMapa, filtrarSitios, ordenarSitios,
+  zonasDe,
 } from './datos'
 
 /**
@@ -18,11 +19,12 @@ export default function Sitios({ filtros, cambiar }) {
   const poner = (clave) => (valor) => cambiar({ ...filtros, [clave]: valor })
 
   const categorias = useMemo(() => categoriasDe(sitios), [sitios])
+  const zonas = useMemo(() => zonasDe(sitios), [sitios])
   const orden = ORDENES_SITIOS.some(([v]) => v === filtros.orden) ? filtros.orden : 'nombre'
   const lista = useMemo(() => ordenarSitios(filtrarSitios(sitios, filtros), orden), [sitios, filtros, orden])
   const sufijo = busquedaDe(filtros)
-  const plegados = (filtros.categoria ? 1 : 0) + (orden !== 'nombre' ? 1 : 0)
-  const activos = (filtros.categoria ? 1 : 0) + (filtros.q ? 1 : 0)
+  const plegados = (filtros.categoria ? 1 : 0) + (filtros.zona ? 1 : 0) + (orden !== 'nombre' ? 1 : 0)
+  const activos = (filtros.categoria ? 1 : 0) + (filtros.zona ? 1 : 0) + (filtros.q ? 1 : 0)
   const limpiar = () => cambiar({ ...FILTROS_VACIOS, tipo: filtros.tipo, orden: filtros.orden, vista: filtros.vista })
 
   if (!sitios.length) {
@@ -42,7 +44,7 @@ export default function Sitios({ filtros, cambiar }) {
         <label className="campo bib-filtro bib-filtro-buscar">
           <span className="campo-etiqueta">Buscar</span>
           <input type="search" value={filtros.q} onChange={(e) => poner('q')(e.target.value)}
-            placeholder="Nombre, dirección, observaciones…" autoComplete="off" />
+            placeholder="Nombre, zona, dirección, observaciones…" autoComplete="off" />
         </label>
         <button type="button" className="bib-filtros-conmutar" aria-expanded={filtrosAbiertos}
           onClick={() => setFiltrosAbiertos(!filtrosAbiertos)}>
@@ -51,6 +53,10 @@ export default function Sitios({ filtros, cambiar }) {
         <div className="bib-filtros-mas">
           <Selector etiqueta="Categoría" valor={filtros.categoria} alCambiar={poner('categoria')} todos="Todas"
             opciones={categorias.map((c) => [c.nombre, `${c.nombre} (${c.n})`])} />
+          {zonas.length > 0 && (
+            <Selector etiqueta="Zona/Estación" valor={filtros.zona} alCambiar={poner('zona')} todos="Todas"
+              opciones={zonas.map((z) => [z.nombre, `${z.nombre} (${z.n})`])} />
+          )}
           <label className="campo bib-filtro">
             <span className="campo-etiqueta">Orden</span>
             <select value={orden} onChange={(e) => poner('orden')(e.target.value)}>
@@ -79,6 +85,7 @@ export default function Sitios({ filtros, cambiar }) {
               <tr>
                 <th scope="col">Nombre</th>
                 <th scope="col">Categoría</th>
+                <th scope="col">Zona/Estación</th>
                 <th scope="col">Dirección</th>
                 <th scope="col">Web</th>
                 <th scope="col">Observaciones</th>
@@ -94,6 +101,14 @@ export default function Sitios({ filtros, cambiar }) {
                       onClick={() => poner('categoria')(s.categoria)}>
                       {s.categoria}
                     </button>
+                  </td>
+                  <td data-campo="Zona/Estación" data-vacio={!s.zona || undefined}>
+                    {s.zona && (
+                      <button type="button" className="enlace-boton bib-sitio-zona" title={`Ver solo «${s.zona}»`}
+                        onClick={() => poner('zona')(s.zona)}>
+                        {s.zona}
+                      </button>
+                    )}
                   </td>
                   <td data-campo="Dirección" data-vacio={!s.direccion || undefined}>
                     {s.direccion && (

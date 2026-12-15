@@ -49,7 +49,7 @@ def test_datos_no_validos(con_sesion, cambio):
     assert con_sesion.post("/api/biblioteca/obras", json=LIBRO | cambio).status_code in (409, 422)
 
 
-SITIO = {"nombre": "  Casa   Lucio ", "categoria": " Restaurante ", "direccion": "Cava Baja, 35, Madrid",
+SITIO = {"nombre": "  Casa   Lucio ", "categoria": " Restaurante ", "zona": " La  Latina ", "direccion": "Cava Baja, 35, Madrid",
          "url": "https://www.casalucio.es", "observaciones": "Huevos rotos"}
 
 
@@ -58,11 +58,11 @@ def test_sitios_alta_cambio_y_borrado(con_sesion):
     r = con_sesion.post("/api/biblioteca/sitios", json=SITIO)
     assert r.status_code == 201, r.text
     sitio = r.json()
-    assert sitio["nombre"] == "Casa Lucio" and sitio["categoria"] == "Restaurante"
+    assert sitio["nombre"] == "Casa Lucio" and sitio["categoria"] == "Restaurante" and sitio["zona"] == "La Latina"
 
     # Solo nombre y categoría son obligatorios
     otro = con_sesion.post("/api/biblioteca/sitios", json={"nombre": "Mirador", "categoria": "Paseo"}).json()
-    assert otro["direccion"] == "" and otro["url"] is None and otro["observaciones"] == ""
+    assert otro["zona"] == "" and otro["direccion"] == "" and otro["url"] is None and otro["observaciones"] == ""
 
     cambio = con_sesion.put(f"/api/biblioteca/sitios/{sitio['id']}", json=SITIO | {"url": ""}).json()
     assert cambio["url"] is None

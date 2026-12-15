@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import { api, useApp } from '../api'
 import { ir } from '../App'
 import { useAccionBiblioteca, useBiblioteca } from './Biblioteca'
-import { categoriasDe } from './datos'
+import { categoriasDe, zonasDe } from './datos'
 
-const VACIO = { nombre: '', categoria: '', direccion: '', url: '', observaciones: '' }
+const VACIO = { nombre: '', categoria: '', zona: '', direccion: '', url: '', observaciones: '' }
 
 /** Añadir o editar un sitio: nombre y categoría (libre, con las que ya hay de sugerencia) son obligatorios. */
 export default function EditorSitio({ id, busqueda }) {
@@ -12,10 +12,13 @@ export default function EditorSitio({ id, busqueda }) {
   const { conSesion } = useApp()
   const accion = useAccionBiblioteca()
   const existente = id ? sitios.find((s) => s.id === id) : null
-  const [form, setForm] = useState(() => (existente ? { ...VACIO, ...existente, url: existente.url || '' } : VACIO))
+  const [form, setForm] = useState(() => (existente
+    ? { ...VACIO, ...existente, zona: existente.zona || '', url: existente.url || '' }
+    : VACIO))
   const [guardando, setGuardando] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const categorias = useMemo(() => categoriasDe(sitios).map((c) => c.nombre), [sitios])
+  const zonas = useMemo(() => zonasDe(sitios).map((z) => z.nombre), [sitios])
   // Se vuelve a la tabla de sitios con los filtros con los que se salió
   const volver = `/biblioteca${busqueda ? `?${busqueda}` : '?tipo=sitio'}`
 
@@ -40,7 +43,7 @@ export default function EditorSitio({ id, busqueda }) {
     if (!completo) return
     setGuardando(true)
     const cuerpo = {
-      nombre: form.nombre.trim(), categoria: form.categoria.trim(), direccion: form.direccion.trim(),
+      nombre: form.nombre.trim(), categoria: form.categoria.trim(), zona: form.zona.trim(), direccion: form.direccion.trim(),
       url: form.url.trim() || null, observaciones: form.observaciones,
     }
     const r = await accion(() => (existente
@@ -78,10 +81,20 @@ export default function EditorSitio({ id, busqueda }) {
               </datalist>
             </label>
           </div>
-          <label className="campo">
-            <span className="campo-etiqueta">Dirección <span className="bib-opcional">(opcional)</span></span>
-            <input value={form.direccion} onChange={set('direccion')} maxLength={300} placeholder="Calle, número, ciudad" />
-          </label>
+          <div className="campo-doble">
+            <label className="campo">
+              <span className="campo-etiqueta">Zona/Estación <span className="bib-opcional">(opcional)</span></span>
+              <input value={form.zona} onChange={set('zona')} maxLength={100} list="bib-zonas"
+                placeholder="Malasaña, Metro Sol…" autoComplete="off" />
+              <datalist id="bib-zonas">
+                {zonas.map((z) => <option key={z} value={z} />)}
+              </datalist>
+            </label>
+            <label className="campo">
+              <span className="campo-etiqueta">Dirección <span className="bib-opcional">(opcional)</span></span>
+              <input value={form.direccion} onChange={set('direccion')} maxLength={300} placeholder="Calle, número, ciudad" />
+            </label>
+          </div>
           <label className="campo">
             <span className="campo-etiqueta">Web <span className="bib-opcional">(opcional)</span></span>
             <input type="url" value={form.url} onChange={set('url')} maxLength={500} placeholder="https://…" />

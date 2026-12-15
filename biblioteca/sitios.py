@@ -1,7 +1,7 @@
 """Altas, cambios y lecturas de los sitios de la Biblioteca (restaurantes, tiendas, museos...)."""
 import sqlite3
 
-CAMPOS = ("nombre", "categoria", "observaciones", "direccion", "url")
+CAMPOS = ("nombre", "categoria", "zona", "observaciones", "direccion", "url")
 
 
 def todos(conn: sqlite3.Connection) -> list[dict]:

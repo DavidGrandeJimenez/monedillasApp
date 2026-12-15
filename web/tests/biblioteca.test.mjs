@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  FILTROS_VACIOS, busquedaDe, categoriasDe, cuantas, dominio, fechaLegible, filtrar, filtrarSitios, filtrosDesde,
+  FILTROS_VACIOS, busquedaDe, categoriasDe, cuantas, dominio, zonasDe, fechaLegible, filtrar, filtrarSitios, filtrosDesde,
   fraseEstado, ordenar, ordenarSitios, recuento,
 } from '../src/biblioteca/datos.js'
 
@@ -72,12 +72,12 @@ test('en el orden por defecto, lo pendiente va al final y lo abandonado aún má
 
 test('sitios: filtros por categoría y texto, orden y categorías', () => {
   const sitio = (id, nombre, categoria, extra = {}) => ({
-    id, nombre, categoria, direccion: '', observaciones: '', url: null, ...extra,
+    id, nombre, categoria, zona: '', direccion: '', observaciones: '', url: null, ...extra,
   })
   const sitios = [
-    sitio(1, 'Casa Lucio', 'Restaurante', { direccion: 'Cava Baja, 35' }),
+    sitio(1, 'Casa Lucio', 'Restaurante', { direccion: 'Cava Baja, 35', zona: 'La Latina' }),
     sitio(2, 'Librería Bardón', 'Librería'),
-    sitio(3, 'El Botín', 'restaurante', { observaciones: 'Cochinillo' }),
+    sitio(3, 'El Botín', 'restaurante', { observaciones: 'Cochinillo', zona: 'la latina' }),
   ]
   const nombres = (l) => l.map((s) => s.nombre)
   assert.deepEqual(nombres(filtrarSitios(sitios, { q: '', categoria: 'Restaurante' })), ['Casa Lucio', 'El Botín'])
@@ -87,5 +87,8 @@ test('sitios: filtros por categoría y texto, orden y categorías', () => {
   assert.deepEqual(nombres(ordenarSitios(sitios, 'categoria')), ['Librería Bardón', 'Casa Lucio', 'El Botín'])
   assert.deepEqual(nombres(ordenarSitios(sitios, 'anadidas')), ['El Botín', 'Librería Bardón', 'Casa Lucio'])
   assert.deepEqual(categoriasDe(sitios), [{ nombre: 'Librería', n: 1 }, { nombre: 'Restaurante', n: 2 }])
+  assert.deepEqual(nombres(filtrarSitios(sitios, { q: '', categoria: '', zona: 'La Latina' })), ['Casa Lucio', 'El Botín'])
+  assert.deepEqual(nombres(filtrarSitios(sitios, { q: 'latina', categoria: '' })), ['Casa Lucio', 'El Botín'])
+  assert.deepEqual(zonasDe(sitios), [{ nombre: 'La Latina', n: 2 }])
   assert.equal(dominio('https://www.casalucio.es/carta'), 'www.casalucio.es')
 })

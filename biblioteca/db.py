@@ -61,6 +61,10 @@ MIGRACIONES = [
         actualizada TEXT NOT NULL DEFAULT (datetime('now'))
     );
     """,
+    # 3: zona o estación de los sitios («Malasaña», «Metro Sol»...), opcional
+    """
+    ALTER TABLE sitios ADD COLUMN zona TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 

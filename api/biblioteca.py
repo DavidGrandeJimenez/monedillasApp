@@ -152,10 +152,11 @@ class SitioEntrada(BaseModel):
     nombre: str = Field(min_length=1, max_length=200)
     categoria: str = Field(min_length=1, max_length=60)
     observaciones: str = Field(default="", max_length=4000)
+    zona: str = Field(default="", max_length=100)
     direccion: str = Field(default="", max_length=300)
     url: str | None = Field(default=None, max_length=500)
 
-    @field_validator("nombre", "categoria", "direccion")
+    @field_validator("nombre", "categoria", "zona", "direccion")
     @classmethod
     def sin_espacios(cls, v: str) -> str:
         return " ".join(v.split())

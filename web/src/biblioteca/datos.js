@@ -44,7 +44,7 @@ export function fraseEstado(obra) {
 }
 
 export const FILTROS_VACIOS = {
-  tipo: '', q: '', estado: '', genero: '', etiqueta: '', cuando: '', categoria: '', orden: 'recientes', vista: 'fichas',
+  tipo: '', q: '', estado: '', genero: '', etiqueta: '', cuando: '', categoria: '', zona: '', orden: 'recientes', vista: 'fichas',
 }
 
 export const ORDENES = [
@@ -162,7 +162,7 @@ export const ORDENES_SITIOS = [
 ]
 
 function textoSitio(s) {
-  if (!s._texto) s._texto = normalizar([s.nombre, s.categoria, s.direccion, s.observaciones, s.url].join(' '))
+  if (!s._texto) s._texto = normalizar([s.nombre, s.categoria, s.zona, s.direccion, s.observaciones, s.url].join(' '))
   return s._texto
 }
 
@@ -170,6 +170,7 @@ export function filtrarSitios(sitios, f) {
   const palabras = normalizar(f.q).split(' ').filter(Boolean)
   return sitios.filter((s) =>
     (!f.categoria || s.categoria.toLowerCase() === f.categoria.toLowerCase())
+    && (!f.zona || (s.zona || '').toLowerCase() === f.zona.toLowerCase())
     && (!palabras.length || palabras.every((p) => textoSitio(s).includes(p))))
 }
 
@@ -192,11 +193,17 @@ export function ordenarSitios(sitios, orden) {
 }
 
 /** Las categorías que hay (sin distinguir mayúsculas), con cuántos sitios tiene cada una, por orden alfabético. */
-export function categoriasDe(sitios) {
+export const categoriasDe = (sitios) => valoresDe(sitios, 'categoria')
+
+/** Las zonas o estaciones que hay, igual que las categorías; los sitios sin zona no cuentan. */
+export const zonasDe = (sitios) => valoresDe(sitios, 'zona')
+
+function valoresDe(sitios, campo) {
   const cuentas = new Map()
   for (const s of sitios) {
-    const k = s.categoria.toLowerCase()
-    const c = cuentas.get(k) || { nombre: s.categoria, n: 0 }
+    if (!s[campo]) continue
+    const k = s[campo].toLowerCase()
+    const c = cuentas.get(k) || { nombre: s[campo], n: 0 }
     c.n += 1
     cuentas.set(k, c)
   }
