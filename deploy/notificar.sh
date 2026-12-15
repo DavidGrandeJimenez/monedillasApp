@@ -3,6 +3,7 @@
 # Uso (lo llama systemd):
 #   notificar.sh caida   <servicio>   desde ExecStopPost, cada vez que se para
 #   notificar.sh rendido <servicio>   desde la unidad OnFailure, cuando systemd deja de reintentar
+#   notificar.sh copia   <motivo>     desde backup.sh, si la copia no se ha podido subir fuera de la Pi
 # Opcional: BOT_TOKEN y ADMIN_CHAT_ID en el .env (puede ser el bot de mein-planning o de meine-finanzen). Sin ellos no avisa.
 
 MODO="${1:-caida}"
@@ -13,7 +14,12 @@ if [ -z "$BOT_TOKEN" ] || [ -z "$ADMIN_CHAT_ID" ]; then
     exit 0
 fi
 
-if [ "$MODO" = "caida" ]; then
+if [ "$MODO" = "copia" ]; then
+    TITULO="💾 La copia de seguridad de Monedillas no ha salido de $(hostname): $2
+La copia local sí está hecha. Revísalo con: journalctl -u monedillas-backup -n 50
+Si el permiso de Google ha caducado: rclone config reconnect gdrive:"
+    SERVICIO="monedillas-backup"
+elif [ "$MODO" = "caida" ]; then
     # Parada limpia (systemctl stop, reinicio por deploy...): no avisar
     if [ "$SERVICE_RESULT" = "success" ]; then
         exit 0

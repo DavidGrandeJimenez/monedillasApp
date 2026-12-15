@@ -87,11 +87,132 @@ deploy/backup.sh                               # prueba la copia a mano
 ```
 
 - **Copias:** cada día a las 4:30, en `~/backups/monedillas` salvo que pongas `BACKUP_DIR` (mejor un USB o una
-  carpeta que se sincronice fuera de la Pi). La base, una por día durante 30 días; las fotos, en una carpeta espejo
-  a la que solo se añaden las nuevas.
+  carpeta que se sincronice fuera de la Pi; o súbelas a Google Drive, sección 4.1). La base, una por día durante
+  30 días; las fotos, en una carpeta espejo a la que solo se añaden las nuevas.
 - **Actualización automática:** cada 5 minutos mira si hay commits nuevos en GitHub; si los hay, los instala,
   reinicia la API y comprueba que responde. Si algo falla vuelve a la versión anterior y te avisa por Telegram.
   Necesita que la Pi pueda hacer `git fetch` sin contraseña (la misma clave SSH que usa meine-finanzen).
+
+### 4.1. Copia también en Google Drive (por si muere la tarjeta SD)
+
+La copia diaria se guarda en la propia Pi (`~/backups/monedillas`). Si la tarjeta SD se estropea, se pierden la
+base y su copia a la vez. Con esto, cada día después de la copia local se sube la carpeta de copias a Google Drive
+con [rclone](https://rclone.org/drive/). Solo se suben los ficheros nuevos (las fotos, una vez; las bases, una por
+día, comprimidas y pequeñas) y en Drive se guardan 90 días de bases. Si la subida falla, avisa por Telegram.
+
+**1. Instalar rclone en la Pi**
+
+```bash
+sudo apt update && sudo apt install -y rclone sqlite3
+rclone version
+```
+
+**2. Instalar rclone también en el PC** (hace falta un navegador para dar permiso a Google, y la Pi no tiene). En
+PowerShell:
+
+```powershell
+winget install Rclone.Rclone
+```
+
+Cierra y abre PowerShell para que encuentre el comando `rclone`.
+
+**3. Crear la conexión con Google Drive en la Pi**
+
+```bash
+rclone config
+```
+
+Responde así (lo que no se dice aquí, Intro para dejarlo por defecto):
+
+| Pregunta | Respuesta |
+| --- | --- |
+| `n/s/q>` | `n` (nueva conexión) |
+| `name>` | `gdrive` |
+| `Storage>` | `drive` (o el número de «Google Drive») |
+| `client_id>` y `client_secret>` | Intro (vacíos) |
+| `scope>` | `drive.file` (el número de la opción que solo da acceso a los ficheros que crea rclone, no al resto de tu Drive) |
+| `service_account_file>` | Intro |
+| `Edit advanced config?` | `n` |
+| `Use web browser to automatically authenticate rclone with remote?` | **`n`** (la Pi no tiene navegador) |
+
+Entonces la Pi enseña una orden del tipo `rclone authorize "drive" "eyJ..."`. **Cópiala entera, ejecútala en el
+PowerShell del PC**, se abre el navegador, entra con tu cuenta de Google y acepta. En el PowerShell aparece un token
+entre `--->` y `<---End paste`: cópialo (todo el bloque `{...}`) y pégalo en la Pi en `config_token>`.
+
+| Pregunta | Respuesta |
+| --- | --- |
+| `Configure this as a Shared Drive (Team Drive)?` | `n` |
+| `Keep this "gdrive" remote?` | `y` |
+| `e/n/d/r/c/s/q>` | `q` (salir) |
+
+La configuración (con el permiso de Google) queda en `~/.config/rclone/rclone.conf`; que solo la lea tu usuario:
+
+```bash
+chmod 600 ~/.config/rclone/rclone.conf
+```
+
+**4. Probar la conexión**
+
+```bash
+rclone mkdir gdrive:monedillas
+rclone lsd gdrive:
+```
+
+Tiene que salir la carpeta `monedillas` (también la verás en drive.google.com).
+
+**5. Activarlo en el `.env`**
+
+```bash
+nano .env
+```
+
+Añade la línea:
+
+```
+RCLONE_DESTINO=gdrive:monedillas
+```
+
+(Si quieres los avisos de fallo por Telegram, que estén también `BOT_TOKEN` y `ADMIN_CHAT_ID`.)
+
+**6. Primera copia a mano**
+
+```bash
+sudo systemctl start monedillas-backup
+journalctl -u monedillas-backup -n 30 --no-pager
+```
+
+La primera vez sube todas las fotos y tarda unos minutos. Tiene que terminar con «Copia subida a gdrive:monedillas».
+Comprueba en Drive que están `monedillas-AAAA-MM-DD.db.gz`, `biblioteca-AAAA-MM-DD.db.gz` y la carpeta `imagenes`.
+A partir de aquí se hace sola cada día a las 4:30.
+
+**7. Probar que la copia sirve** (una vez, y de vez en cuando)
+
+```bash
+mkdir -p /tmp/prueba && cd /tmp/prueba
+rclone copy gdrive:monedillas/ . --include "/*.db.gz" --max-age 2d
+gunzip -f *.db.gz
+for f in *.db; do echo "$f: $(sqlite3 "$f" 'PRAGMA integrity_check')"; done   # ok
+cd ~ && rm -rf /tmp/prueba
+```
+
+**Si algún día hay que recuperar la Pi** (tarjeta nueva): instala Monedillas con los pasos 1 y 2, instala rclone y
+repite el paso 3, y después:
+
+```bash
+cd ~/projects/monedillas
+rclone copy gdrive:monedillas/imagenes data/imagenes
+rclone copy gdrive:monedillas/ /tmp/copias --include "/*.db.gz"
+# La copia más reciente de cada base (el nombre lleva la fecha, así que la última en orden alfabético)
+gunzip -c "$(ls /tmp/copias/monedillas-*.db.gz | sort | tail -1)" > data/monedas.db
+gunzip -c "$(ls /tmp/copias/biblioteca-*.db.gz | sort | tail -1)" > data/biblioteca.db
+```
+
+y sigue con el paso 4. El `.env` **no** va en la copia (tiene las claves): guárdalo aparte, por ejemplo en tu gestor
+de contraseñas.
+
+**Si llega el aviso de que la copia no ha salido**: mira `journalctl -u monedillas-backup -n 50`. Si dice que el
+token no vale o ha caducado, renueva el permiso con `rclone config reconnect gdrive:` (otra vez con el
+`rclone authorize` en el PC, como en el paso 3).
 
 ## 5. Comprobar la clave de Numista
 
