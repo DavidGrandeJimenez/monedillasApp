@@ -1,0 +1,122 @@
+import { useMemo, useState } from 'react'
+import { useApp } from '../api'
+import { plural } from '../datos'
+import { useBiblioteca } from './Biblioteca'
+import { Selector } from './Fichero'
+import {
+  FILTROS_VACIOS, ORDENES_SITIOS, busquedaDe, categoriasDe, dominio, enlaceMapa, filtrarSitios, ordenarSitios,
+} from './datos'
+
+/**
+ * Los sitios, en una tabla con buscar, categoría y orden. En el móvil cada fila se apila como una tarjetita
+ * (cada celda con su nombre delante), porque cinco columnas no caben.
+ */
+export default function Sitios({ filtros, cambiar }) {
+  const { sitios } = useBiblioteca()
+  const { conSesion } = useApp()
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
+  const poner = (clave) => (valor) => cambiar({ ...filtros, [clave]: valor })
+
+  const categorias = useMemo(() => categoriasDe(sitios), [sitios])
+  const orden = ORDENES_SITIOS.some(([v]) => v === filtros.orden) ? filtros.orden : 'nombre'
+  const lista = useMemo(() => ordenarSitios(filtrarSitios(sitios, filtros), orden), [sitios, filtros, orden])
+  const sufijo = busquedaDe(filtros)
+  const plegados = (filtros.categoria ? 1 : 0) + (orden !== 'nombre' ? 1 : 0)
+  const activos = (filtros.categoria ? 1 : 0) + (filtros.q ? 1 : 0)
+  const limpiar = () => cambiar({ ...FILTROS_VACIOS, tipo: filtros.tipo, orden: filtros.orden, vista: filtros.vista })
+
+  if (!sitios.length) {
+    return (
+      <div className="vacio">
+        <p>Aún no hay sitios apuntados: restaurantes, tiendas, museos, miradores…</p>
+        {conSesion
+          ? <a className="boton" href={`#/biblioteca/anadir-sitio${sufijo}`}>Añadir el primer sitio</a>
+          : <a className="boton" href="#/biblioteca/entrar">Entrar para añadir sitios</a>}
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <div className="bib-filtros" data-abiertos={filtrosAbiertos}>
+        <label className="campo bib-filtro bib-filtro-buscar">
+          <span className="campo-etiqueta">Buscar</span>
+          <input type="search" value={filtros.q} onChange={(e) => poner('q')(e.target.value)}
+            placeholder="Nombre, dirección, observaciones…" autoComplete="off" />
+        </label>
+        <button type="button" className="bib-filtros-conmutar" aria-expanded={filtrosAbiertos}
+          onClick={() => setFiltrosAbiertos(!filtrosAbiertos)}>
+          Filtros y orden{plegados ? ` (${plegados})` : ''}
+        </button>
+        <div className="bib-filtros-mas">
+          <Selector etiqueta="Categoría" valor={filtros.categoria} alCambiar={poner('categoria')} todos="Todas"
+            opciones={categorias.map((c) => [c.nombre, `${c.nombre} (${c.n})`])} />
+          <label className="campo bib-filtro">
+            <span className="campo-etiqueta">Orden</span>
+            <select value={orden} onChange={(e) => poner('orden')(e.target.value)}>
+              {ORDENES_SITIOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            </select>
+          </label>
+        </div>
+      </div>
+
+      {activos > 0 && (
+        <p className="bib-recuento">
+          {plural(lista.length, 'sitio', 'sitios')} de {sitios.length}.{' '}
+          <button type="button" className="enlace-boton" onClick={limpiar}>Quitar los filtros</button>
+        </p>
+      )}
+
+      {!lista.length ? (
+        <div className="vacio">
+          <p>Ningún sitio cumple estos filtros.</p>
+          <button type="button" className="boton" onClick={limpiar}>Ver todos los sitios</button>
+        </div>
+      ) : (
+        <div className="bib-sitios">
+          <table className="bib-sitios-tabla">
+            <thead>
+              <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Dirección</th>
+                <th scope="col">Web</th>
+                <th scope="col">Observaciones</th>
+                {conSesion && <th scope="col"><span className="visualmente-oculto">Editar</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map((s) => (
+                <tr key={s.id}>
+                  <th scope="row" className="bib-sitio-nombre">{s.nombre}</th>
+                  <td data-campo="Categoría">
+                    <button type="button" className="bib-sitio-categoria" title={`Ver solo «${s.categoria}»`}
+                      onClick={() => poner('categoria')(s.categoria)}>
+                      {s.categoria}
+                    </button>
+                  </td>
+                  <td data-campo="Dirección" data-vacio={!s.direccion || undefined}>
+                    {s.direccion && (
+                      <a href={enlaceMapa(s.direccion)} target="_blank" rel="noopener noreferrer">{s.direccion}</a>
+                    )}
+                  </td>
+                  <td data-campo="Web" data-vacio={!s.url || undefined}>
+                    {s.url && <a href={s.url} target="_blank" rel="noopener noreferrer">{dominio(s.url)}</a>}
+                  </td>
+                  <td data-campo="Observaciones" data-vacio={!s.observaciones || undefined} className="bib-sitio-obs">
+                    {s.observaciones}
+                  </td>
+                  {conSesion && (
+                    <td className="bib-sitio-editar">
+                      <a href={`#/biblioteca/sitio/${s.id}${sufijo}`} aria-label={`Editar ${s.nombre}`}>Editar</a>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )
+}

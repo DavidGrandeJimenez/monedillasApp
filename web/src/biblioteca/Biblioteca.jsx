@@ -6,6 +6,7 @@ import { api, useApp } from '../api'
 import Fichero from './Fichero'
 import FichaObra from './FichaObra'
 import EditorObra from './EditorObra'
+import EditorSitio from './EditorSitio'
 import Entrar from '../pages/Entrar'
 
 const ContextoBiblioteca = createContext(null)
@@ -29,16 +30,17 @@ export function useAccionBiblioteca() {
 }
 
 /**
- * La app de la Biblioteca: #/biblioteca, #/biblioteca/obra/5, #/biblioteca/anadir, #/biblioteca/editar/5.
- * Se queda montada mientras se navega por dentro, así que las obras se cargan una sola vez.
+ * La app de la Biblioteca: #/biblioteca, #/biblioteca/obra/5, #/biblioteca/anadir, #/biblioteca/editar/5,
+ * #/biblioteca/anadir-sitio y #/biblioteca/sitio/5 (editarlo).
+ * Se queda montada mientras se navega por dentro, así que las obras y los sitios se cargan una sola vez.
  */
 export default function Biblioteca({ sub, id, busqueda }) {
-  const [estado, setEstado] = useState({ obras: null, error: null })
+  const [estado, setEstado] = useState({ obras: null, sitios: null, error: null })
 
   const recargar = useCallback(async () => {
     try {
-      const r = await api('/biblioteca/obras')
-      setEstado({ obras: r.obras, error: null })
+      const [o, s] = await Promise.all([api('/biblioteca/obras'), api('/biblioteca/sitios')])
+      setEstado({ obras: o.obras, sitios: s.sitios, error: null })
     } catch (error) {
       setEstado((e) => ({ ...e, error }))
     }
@@ -65,12 +67,14 @@ export default function Biblioteca({ sub, id, busqueda }) {
     pagina = <FichaObra id={id} busqueda={busqueda} />
   } else if (sub === 'anadir' || sub === 'editar') {
     pagina = <EditorObra id={sub === 'editar' ? id : null} busqueda={busqueda} />
+  } else if (sub === 'anadir-sitio' || sub === 'sitio') {
+    pagina = <EditorSitio key={sub + id} id={sub === 'sitio' ? id : null} busqueda={busqueda} />
   } else {
     pagina = <Fichero busqueda={busqueda} />
   }
 
   return (
-    <ContextoBiblioteca.Provider value={{ obras: estado.obras, recargar }}>
+    <ContextoBiblioteca.Provider value={{ obras: estado.obras, sitios: estado.sitios, recargar }}>
       <div className="bib">{pagina}</div>
     </ContextoBiblioteca.Provider>
   )

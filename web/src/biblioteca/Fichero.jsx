@@ -3,12 +3,13 @@ import { useApp } from '../api'
 import { plural } from '../datos'
 import { useBiblioteca } from './Biblioteca'
 import Tarjeta, { Portada } from './Tarjeta'
+import Sitios from './Sitios'
 import {
-  CLAVES_TIPO, ESTADOS, ESTADOS_EN_GENERAL, FILTROS_VACIOS, ORDENES, TIPOS, busquedaDe, cuantas, filtrar,
+  CLAVES_TIPO, ESTADOS, ESTADOS_EN_GENERAL, FILTROS_VACIOS, ORDENES, SITIO, TIPOS, busquedaDe, cuantas, filtrar,
   filtrosDesde, nombreEstado, ordenar, recuento,
 } from './datos'
 
-function Selector({ etiqueta, valor, alCambiar, todos, opciones }) {
+export function Selector({ etiqueta, valor, alCambiar, todos, opciones }) {
   return (
     <label className="campo bib-filtro">
       <span className="campo-etiqueta">{etiqueta}</span>
@@ -21,7 +22,7 @@ function Selector({ etiqueta, valor, alCambiar, todos, opciones }) {
 }
 
 export default function Fichero({ busqueda }) {
-  const { obras } = useBiblioteca()
+  const { obras, sitios } = useBiblioteca()
   const { conSesion } = useApp()
   const [filtros, setFiltros] = useState(() => filtrosDesde(busqueda))
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
@@ -51,6 +52,12 @@ export default function Fichero({ busqueda }) {
   const porTipo = Object.fromEntries(CLAVES_TIPO.map((t) => [t, obras.filter((o) => o.tipo === t).length]))
 
   const resumen = CLAVES_TIPO.filter((t) => porTipo[t]).map((t) => cuantas(porTipo[t], t))
+  const enSitios = filtros.tipo === SITIO
+  // Cambiar de pestaña deja la búsqueda; los filtros y el orden de las obras no valen para los sitios, ni al revés
+  const aPestana = (tipo) => {
+    if ((tipo === SITIO) !== enSitios) cambiar({ ...FILTROS_VACIOS, tipo, q: filtros.q, vista: filtros.vista })
+    else cambiar({ ...filtros, tipo, genero: '', etiqueta: '' })
+  }
 
   return (
     <div className="pagina bib-pagina">
@@ -63,20 +70,28 @@ export default function Fichero({ busqueda }) {
               : 'Películas, series, videojuegos y libros.'}
           </p>
         </div>
-        {conSesion && <a className="boton" href="#/biblioteca/anadir">Añadir una ficha</a>}
+        {conSesion && (enSitios
+          ? <a className="boton" href={`#/biblioteca/anadir-sitio${sufijo}`}>Añadir un sitio</a>
+          : <a className="boton" href="#/biblioteca/anadir">Añadir una ficha</a>)}
       </header>
 
       <div className="bib-guias" role="group" aria-label="Tipo">
-        <button type="button" aria-pressed={!filtros.tipo} onClick={() => cambiar({ ...filtros, tipo: '', genero: '', etiqueta: '' })}>
+        <button type="button" aria-pressed={!filtros.tipo} onClick={() => aPestana('')}>
           Todo <span className="bib-guia-num">{obras.length}</span>
         </button>
         {CLAVES_TIPO.map((t) => (
           <button key={t} type="button" aria-pressed={filtros.tipo === t}
-            onClick={() => cambiar({ ...filtros, tipo: t, genero: '', etiqueta: '' })}>
+            onClick={() => aPestana(t)}>
             {TIPOS[t].varios} <span className="bib-guia-num">{porTipo[t]}</span>
           </button>
         ))}
+        {/* Los sitios no son obras: van aparte, al final, y no cuentan en «Todo» */}
+        <button type="button" className="bib-guia-aparte" aria-pressed={enSitios} onClick={() => aPestana(SITIO)}>
+          Sitios <span className="bib-guia-num">{sitios.length}</span>
+        </button>
       </div>
+
+      {enSitios ? <Sitios filtros={filtros} cambiar={cambiar} /> : (<>
 
       <div className="bib-filtros" data-abiertos={filtrosAbiertos}>
         <label className="campo bib-filtro bib-filtro-buscar">
@@ -156,6 +171,7 @@ export default function Fichero({ busqueda }) {
         fichas, <a href="https://rawg.io" target="_blank" rel="noopener noreferrer">RAWG</a>.
         Esta web usa la API de TMDB, pero TMDB no la respalda ni la certifica.
       </p>
+      </>)}
     </div>
   )
 }

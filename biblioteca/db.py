@@ -48,6 +48,19 @@ MIGRACIONES = [
     );
     CREATE INDEX obras_tipo ON obras(tipo);
     """,
+    # 2: sitios (restaurantes, tiendas, museos...): otra cosa que las obras, con su propia tabla
+    """
+    CREATE TABLE sitios (
+        id INTEGER PRIMARY KEY,
+        nombre TEXT NOT NULL,
+        categoria TEXT NOT NULL,                 -- libre: «Restaurante», «Librería», «Mirador»...
+        observaciones TEXT NOT NULL DEFAULT '',
+        direccion TEXT NOT NULL DEFAULT '',
+        url TEXT,
+        creada TEXT NOT NULL DEFAULT (datetime('now')),
+        actualizada TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    """,
 ]
 
 

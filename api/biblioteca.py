@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from api.acceso import comprobar_clave, exigir_sesion
 from biblioteca import db as bdb
-from biblioteca import externo, igdb, obras, openlibrary, tmdb
+from biblioteca import externo, igdb, obras, openlibrary, sitios, tmdb
 from monedas import db as mdb
 
 MAX_IMAGEN = 10 * 1024 * 1024
@@ -143,6 +143,70 @@ def actualizar(obra_id: int, entrada: ObraEntrada, conn=Depends(bd)):
 @rutas.delete("/obras/{obra_id}", dependencies=Escritura, status_code=204)
 def borrar(obra_id: int, conn=Depends(bd)):
     obras.borrar(conn, obra_id)
+
+
+# Sitios: restaurantes, tiendas, museos... Van aparte de las obras, en su propia tabla.
+
+
+class SitioEntrada(BaseModel):
+    nombre: str = Field(min_length=1, max_length=200)
+    categoria: str = Field(min_length=1, max_length=60)
+    observaciones: str = Field(default="", max_length=4000)
+    direccion: str = Field(default="", max_length=300)
+    url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("nombre", "categoria", "direccion")
+    @classmethod
+    def sin_espacios(cls, v: str) -> str:
+        return " ".join(v.split())
+
+    @field_validator("nombre")
+    @classmethod
+    def con_nombre(cls, v: str) -> str:
+        if not v:
+            raise ValueError("Falta el nombre")
+        return v
+
+    @field_validator("categoria")
+    @classmethod
+    def con_categoria(cls, v: str) -> str:
+        if not v:
+            raise ValueError("Falta la categoría")
+        return v
+
+    @field_validator("observaciones")
+    @classmethod
+    def recortar(cls, v: str) -> str:
+        return v.strip()
+
+    @field_validator("url")
+    @classmethod
+    def url_web(cls, v: str | None) -> str | None:
+        v = (v or "").strip() or None
+        if v and not re.match(r"^https?://", v):
+            raise ValueError("La web tiene que empezar por http:// o https://")
+        return v
+
+
+@rutas.get("/sitios", dependencies=Lectura)
+def listar_sitios(conn=Depends(bd)):
+    lista = sitios.todos(conn)
+    return {"total": len(lista), "sitios": lista}
+
+
+@rutas.post("/sitios", dependencies=Escritura, status_code=201)
+def crear_sitio(entrada: SitioEntrada, conn=Depends(bd)):
+    return sitios.crear(conn, entrada.model_dump())
+
+
+@rutas.put("/sitios/{sitio_id}", dependencies=Escritura)
+def actualizar_sitio(sitio_id: int, entrada: SitioEntrada, conn=Depends(bd)):
+    return sitios.actualizar(conn, sitio_id, entrada.model_dump())
+
+
+@rutas.delete("/sitios/{sitio_id}", dependencies=Escritura, status_code=204)
+def borrar_sitio(sitio_id: int, conn=Depends(bd)):
+    sitios.borrar(conn, sitio_id)
 
 
 # Buscar fichas fuera para rellenarlas: libros en Open Library, películas y series en TMDB, videojuegos en IGDB.

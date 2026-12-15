@@ -49,6 +49,44 @@ def test_datos_no_validos(con_sesion, cambio):
     assert con_sesion.post("/api/biblioteca/obras", json=LIBRO | cambio).status_code in (409, 422)
 
 
+SITIO = {"nombre": "  Casa   Lucio ", "categoria": " Restaurante ", "direccion": "Cava Baja, 35, Madrid",
+         "url": "https://www.casalucio.es", "observaciones": "Huevos rotos"}
+
+
+def test_sitios_alta_cambio_y_borrado(con_sesion):
+    assert con_sesion.get("/api/biblioteca/sitios").json() == {"total": 0, "sitios": []}
+    r = con_sesion.post("/api/biblioteca/sitios", json=SITIO)
+    assert r.status_code == 201, r.text
+    sitio = r.json()
+    assert sitio["nombre"] == "Casa Lucio" and sitio["categoria"] == "Restaurante"
+
+    # Solo nombre y categoría son obligatorios
+    otro = con_sesion.post("/api/biblioteca/sitios", json={"nombre": "Mirador", "categoria": "Paseo"}).json()
+    assert otro["direccion"] == "" and otro["url"] is None and otro["observaciones"] == ""
+
+    cambio = con_sesion.put(f"/api/biblioteca/sitios/{sitio['id']}", json=SITIO | {"url": ""}).json()
+    assert cambio["url"] is None
+    assert con_sesion.get("/api/biblioteca/sitios").json()["total"] == 2
+    # Los sitios no son obras
+    assert con_sesion.get("/api/biblioteca/obras").json()["total"] == 0
+
+    assert con_sesion.delete(f"/api/biblioteca/sitios/{sitio['id']}").status_code == 204
+    assert con_sesion.delete(f"/api/biblioteca/sitios/{sitio['id']}").status_code == 404
+    assert con_sesion.put(f"/api/biblioteca/sitios/{sitio['id']}", json=SITIO).status_code == 404
+
+
+def test_sitios_exigen_sesion(cliente):
+    assert cliente.get("/api/biblioteca/sitios").status_code == 200
+    assert cliente.post("/api/biblioteca/sitios", json=SITIO).status_code == 401
+
+
+@pytest.mark.parametrize("cambio", [
+    {"nombre": "   "}, {"categoria": "  "}, {"categoria": None}, {"url": "javascript:alert(1)"},
+])
+def test_sitios_no_validos(con_sesion, cambio):
+    assert con_sesion.post("/api/biblioteca/sitios", json=SITIO | cambio).status_code in (409, 422)
+
+
 @pytest.fixture
 def fuentes(monkeypatch):
     """Open Library, TMDB, IGDB y Twitch de mentira: guarda cada petición (URL y cabeceras)."""

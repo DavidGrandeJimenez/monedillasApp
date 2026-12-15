@@ -662,6 +662,113 @@ a.bib-ficha:focus-visible {
   color: inherit;
 }
 
+/* ---------------------------------------------------------------- sitios: una hoja de registro en cartulina */
+
+/* La guía de los sitios va algo apartada: no es una obra más */
+.bib-guias .bib-guia-aparte {
+  margin-left: 14px;
+}
+
+.bib-sitios {
+  --papel: var(--carton);
+  --tinta: var(--cinta);
+  --tinta-suave: #5d5f70;
+  --filete: rgba(38, 42, 61, 0.28);
+  --patina: #1f4c86;
+  --patina-hondo: #163764;
+  color-scheme: light;
+
+  color: var(--cinta);
+  background: var(--carton);
+  border-radius: 3px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 6px 14px var(--sombra), 0 1px 2px rgba(0, 0, 0, 0.4);
+  overflow-x: auto;
+}
+
+.bib-sitios-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--maquina);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.bib-sitios-tabla thead th {
+  text-align: left;
+  font-weight: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  color: var(--tinta-suave);
+  padding: 14px 14px 8px;
+  border-bottom: 2px solid var(--regla);
+  white-space: nowrap;
+}
+
+.bib-sitios-tabla tbody th,
+.bib-sitios-tabla td {
+  text-align: left;
+  vertical-align: top;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--rayado);
+}
+
+.bib-sitios-tabla tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.bib-sitios-tabla tbody tr:hover {
+  background: rgba(120, 150, 196, 0.1);
+}
+
+.bib-sitio-nombre {
+  font-weight: 700;
+  min-width: 9rem;
+}
+
+.bib-sitios-tabla a {
+  color: var(--patina);
+}
+
+.bib-sitios-tabla a:hover {
+  color: var(--patina-hondo);
+}
+
+/* La categoría, como un sello: al pulsarla filtra por ella */
+.bib-sitio-categoria {
+  font: inherit;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--regla);
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 0 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bib-sitio-categoria:hover {
+  background: rgba(181, 56, 44, 0.08);
+}
+
+.bib-sitio-obs {
+  min-width: 12rem;
+  max-width: 28rem;
+  white-space: pre-line;
+  color: var(--tinta-suave);
+}
+
+.bib-sitio-editar {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.bib-sitio-formulario {
+  max-width: 44rem;
+}
+
 /* ---------------------------------------------------------------- móvil */
 
 @media (max-width: 720px) {
@@ -738,6 +845,72 @@ a.bib-ficha:focus-visible {
   .bib-cuando .campo {
     flex: 1 1 0;
     min-width: 0;
+  }
+
+  /* Cada sitio, una tarjetita: el nombre arriba y debajo cada dato con su nombre delante; sin los vacíos */
+  .bib-sitios {
+    overflow: visible;
+  }
+
+  .bib-sitios-tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .bib-sitios-tabla,
+  .bib-sitios-tabla tbody,
+  .bib-sitios-tabla tr,
+  .bib-sitios-tabla tbody th,
+  .bib-sitios-tabla td {
+    display: block;
+  }
+
+  .bib-sitios-tabla tr {
+    position: relative;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rayado);
+  }
+
+  .bib-sitios-tabla tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .bib-sitios-tabla tbody th,
+  .bib-sitios-tabla td {
+    padding: 2px 0;
+    border: 0;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .bib-sitios-tabla tbody th {
+    padding-right: 4.5rem;
+    font-size: 0.94rem;
+  }
+
+  .bib-sitios-tabla td[data-vacio] {
+    display: none;
+  }
+
+  .bib-sitios-tabla td[data-campo]:not([data-campo="Categoría"])::before {
+    content: attr(data-campo) ": ";
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--tinta-suave);
+  }
+
+  .bib-sitios-tabla td a {
+    overflow-wrap: anywhere;
+  }
+
+  .bib-sitio-editar {
+    position: absolute;
+    top: 12px;
+    right: 16px;
   }
 }
 

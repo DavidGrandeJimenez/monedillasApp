@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  FILTROS_VACIOS, busquedaDe, cuantas, fechaLegible, filtrar, filtrosDesde, fraseEstado, ordenar, recuento,
+  FILTROS_VACIOS, busquedaDe, categoriasDe, cuantas, dominio, fechaLegible, filtrar, filtrarSitios, filtrosDesde,
+  fraseEstado, ordenar, ordenarSitios, recuento,
 } from '../src/biblioteca/datos.js'
 
 const obra = (id, tipo, titulo, extra = {}) => ({
@@ -54,4 +55,37 @@ test('recuento de géneros y filtros en la dirección', () => {
   const f = { ...FILTROS_VACIOS, tipo: 'libro', genero: 'Novela histórica' }
   assert.equal(busquedaDe(f), '?tipo=libro&genero=Novela+hist%C3%B3rica')
   assert.deepEqual(filtrosDesde(busquedaDe(f).slice(1)), f)
+})
+
+test('en el orden por defecto, lo pendiente va al final y lo abandonado aún más abajo', () => {
+  const mas = [
+    ...obras,
+    obra(6, 'pelicula', 'Abandonada con fecha', { estado: 'abandonado', fecha: '2026-01' }),
+    obra(7, 'pelicula', 'Vista sin fecha'),
+    obra(8, 'videojuego', 'Pendiente nuevo', { estado: 'pendiente' }),
+  ]
+  assert.deepEqual(titulos(ordenar(mas, 'recientes')), [
+    'Twin Peaks', 'Pulp Fiction', 'El nombre de la rosa', 'Zelda', 'Vista sin fecha',
+    'Pendiente nuevo', 'Cien años de soledad', 'Abandonada con fecha',
+  ])
+})
+
+test('sitios: filtros por categoría y texto, orden y categorías', () => {
+  const sitio = (id, nombre, categoria, extra = {}) => ({
+    id, nombre, categoria, direccion: '', observaciones: '', url: null, ...extra,
+  })
+  const sitios = [
+    sitio(1, 'Casa Lucio', 'Restaurante', { direccion: 'Cava Baja, 35' }),
+    sitio(2, 'Librería Bardón', 'Librería'),
+    sitio(3, 'El Botín', 'restaurante', { observaciones: 'Cochinillo' }),
+  ]
+  const nombres = (l) => l.map((s) => s.nombre)
+  assert.deepEqual(nombres(filtrarSitios(sitios, { q: '', categoria: 'Restaurante' })), ['Casa Lucio', 'El Botín'])
+  assert.deepEqual(nombres(filtrarSitios(sitios, { q: 'cochinillo', categoria: '' })), ['El Botín'])
+  assert.deepEqual(nombres(filtrarSitios(sitios, { q: 'cava', categoria: '' })), ['Casa Lucio'])
+  assert.deepEqual(nombres(ordenarSitios(sitios, 'nombre')), ['Casa Lucio', 'El Botín', 'Librería Bardón'])
+  assert.deepEqual(nombres(ordenarSitios(sitios, 'categoria')), ['Librería Bardón', 'Casa Lucio', 'El Botín'])
+  assert.deepEqual(nombres(ordenarSitios(sitios, 'anadidas')), ['El Botín', 'Librería Bardón', 'Casa Lucio'])
+  assert.deepEqual(categoriasDe(sitios), [{ nombre: 'Librería', n: 1 }, { nombre: 'Restaurante', n: 2 }])
+  assert.equal(dominio('https://www.casalucio.es/carta'), 'www.casalucio.es')
 })

@@ -44,7 +44,7 @@ export function fraseEstado(obra) {
 }
 
 export const FILTROS_VACIOS = {
-  tipo: '', q: '', estado: '', genero: '', etiqueta: '', cuando: '', orden: 'recientes', vista: 'fichas',
+  tipo: '', q: '', estado: '', genero: '', etiqueta: '', cuando: '', categoria: '', orden: 'recientes', vista: 'fichas',
 }
 
 export const ORDENES = [
@@ -75,13 +75,20 @@ export function filtrar(obras, f) {
     && (!palabras.length || palabras.every((p) => texto(o).includes(p))))
 }
 
+function grupoReciente(o) {
+  if (o.estado === 'abandonado') return 3
+  if (o.estado === 'pendiente') return 2
+  return o.fecha ? 0 : 1
+}
+
 const comparar = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
 export function ordenar(obras, orden) {
   const titulo = (o) => normalizar(o.titulo).replace(/^(el|la|los|las|un|una|the|a|an) /, '')
   const claves = {
-    // Lo más reciente primero; lo que no tiene fecha (o está pendiente) al final, de lo último añadido a lo primero
-    recientes: (o) => [o.fecha && o.estado !== 'pendiente' ? 0 : 1, invertir(o.fecha || ''), -o.id],
+    // Lo más reciente primero; después lo terminado o en curso sin fecha; luego lo pendiente y, al final del
+    // todo, lo abandonado. Dentro de cada grupo sin fecha, de lo último añadido a lo primero.
+    recientes: (o) => [grupoReciente(o), invertir(o.fecha || ''), -o.id],
     anadidas: (o) => [-o.id],
     titulo: (o) => [titulo(o), o.id],
     anio: (o) => [o.anio ?? 9999, titulo(o)],
@@ -141,3 +148,70 @@ export function fuenteDe(enlace) {
   if (/openlibrary\.org/.test(enlace || '')) return 'Open Library'
   return null
 }
+
+// ---------------------------------------------------------------- sitios
+// Restaurantes, tiendas, museos...: no son obras. Tienen su pestaña («?tipo=sitio»), van en una tabla y no
+// cuentan en «Todo».
+
+export const SITIO = 'sitio'
+
+export const ORDENES_SITIOS = [
+  ['nombre', 'Por nombre'],
+  ['categoria', 'Por categoría'],
+  ['anadidas', 'Últimos añadidos'],
+]
+
+function textoSitio(s) {
+  if (!s._texto) s._texto = normalizar([s.nombre, s.categoria, s.direccion, s.observaciones, s.url].join(' '))
+  return s._texto
+}
+
+export function filtrarSitios(sitios, f) {
+  const palabras = normalizar(f.q).split(' ').filter(Boolean)
+  return sitios.filter((s) =>
+    (!f.categoria || s.categoria.toLowerCase() === f.categoria.toLowerCase())
+    && (!palabras.length || palabras.every((p) => textoSitio(s).includes(p))))
+}
+
+export function ordenarSitios(sitios, orden) {
+  const nombre = (s) => normalizar(s.nombre)
+  const claves = {
+    nombre: (s) => [nombre(s), s.id],
+    categoria: (s) => [normalizar(s.categoria), nombre(s), s.id],
+    anadidas: (s) => [-s.id],
+  }
+  const clave = claves[orden] || claves.nombre
+  return [...sitios].sort((a, b) => {
+    const [ka, kb] = [clave(a), clave(b)]
+    for (let i = 0; i < ka.length; i += 1) {
+      const c = comparar(ka[i], kb[i])
+      if (c) return c
+    }
+    return 0
+  })
+}
+
+/** Las categorías que hay (sin distinguir mayúsculas), con cuántos sitios tiene cada una, por orden alfabético. */
+export function categoriasDe(sitios) {
+  const cuentas = new Map()
+  for (const s of sitios) {
+    const k = s.categoria.toLowerCase()
+    const c = cuentas.get(k) || { nombre: s.categoria, n: 0 }
+    c.n += 1
+    cuentas.set(k, c)
+  }
+  return [...cuentas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+}
+
+/** «www.casalucio.es» de «https://www.casalucio.es/carta». */
+export function dominio(url) {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return url
+  }
+}
+
+/** Para abrir la dirección en el mapa del móvil o del ordenador. */
+export const enlaceMapa = (direccion) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`
