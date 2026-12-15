@@ -953,6 +953,11 @@ a.bib-ficha:focus-visible {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
+
+  /* En el móvil la dirección no se enseña: las tarjetas quedan más cortas (sigue en el editor y en la búsqueda) */
+  .bib-sitios-tabla td[data-campo="Dirección"] {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
