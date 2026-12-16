@@ -1044,6 +1044,148 @@ h3 {
   opacity: 1;
 }
 
+/* Elegir monedas para las etiquetas: la placa es un botón que se marca */
+button.lamina-placa {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.lamina-marca {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  background: rgba(234, 230, 216, 0.85);
+  border: 2px solid var(--patina);
+  border-radius: 50%;
+}
+
+.lamina-elegida .lamina-placa {
+  outline: 3px solid var(--patina);
+}
+
+.lamina-elegida .lamina-marca {
+  color: var(--papel);
+  background: var(--patina);
+}
+
+.barra-etiquetas {
+  position: sticky;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  max-width: 40rem;
+  margin: 28px auto 0;
+  padding: 10px 12px 10px 18px;
+  background: var(--papel-hondo);
+  border: 1px solid var(--oro);
+  box-shadow: 0 6px 18px var(--sombra);
+}
+
+/* ---------------------------------------------------------------- etiquetas */
+
+.etiquetas-tabla-marco {
+  overflow-x: auto;
+  margin-top: 26px;
+}
+
+.etiquetas-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-chico);
+}
+
+.etiquetas-tabla th {
+  text-align: left;
+  font-weight: normal;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: var(--tinta-suave);
+  padding: 0 6px 6px;
+  border-bottom: 1px solid var(--oro);
+}
+
+.etiquetas-tabla td {
+  padding: 8px 6px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--filete);
+}
+
+.etiquetas-tabla input {
+  font: inherit;
+  color: var(--tinta);
+  background: transparent;
+  border: 1px solid var(--filete);
+  border-radius: 2px;
+  padding: 4px 6px;
+  width: 9rem;
+}
+
+.etiquetas-tabla input:focus {
+  outline: 2px solid var(--patina);
+  outline-offset: 0;
+}
+
+.etiquetas-tabla .etiquetas-valor,
+.etiquetas-tabla .etiquetas-anio {
+  width: 5.5rem;
+}
+
+.etiquetas-tabla .etiquetas-copias {
+  width: 4rem;
+}
+
+.etiquetas-moneda {
+  display: grid;
+  grid-template-columns: 40px minmax(9rem, 14rem);
+  column-gap: 10px;
+  align-items: center;
+}
+
+.etiquetas-moneda img {
+  grid-row: span 2;
+  background: var(--lamina);
+  object-fit: contain;
+}
+
+.etiquetas-moneda a {
+  color: inherit;
+}
+
+.etiquetas-grupo {
+  grid-column: 2;
+  font-style: italic;
+  color: var(--tinta-suave);
+  font-size: var(--t-pie);
+}
+
+.etiquetas-guardar {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--t-pie);
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .lamina-sinfoto {
   display: grid;
   place-items: center;
@@ -1871,6 +2013,10 @@ a.barra-fila:hover .barra-nombre {
   }
 
   .avisos {
+    bottom: 76px;
+  }
+
+  .barra-etiquetas {
     bottom: 76px;
   }
 

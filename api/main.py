@@ -138,6 +138,11 @@ class GrupoCambio(BaseModel):
     pais_id: int
 
 
+class EtiquetaGrupo(BaseModel):
+    pais: str | None = Field(default=None, max_length=100)
+    bandera: str | None = Field(default=None, max_length=100)
+
+
 class PaisCambio(BaseModel):
     nombre: str = Field(min_length=1, max_length=100)
     continente: str | None = None
@@ -298,6 +303,11 @@ def crear_grupo(entrada: GrupoEntrada, conn=Depends(bd)):
 @app.put("/api/grupos/{grupo_id}", dependencies=Escritura)
 def actualizar_grupo(grupo_id: int, entrada: GrupoCambio, conn=Depends(bd)):
     return coleccion.actualizar_grupo(conn, grupo_id, entrada.nombre, entrada.pais_id)
+
+
+@app.put("/api/grupos/{grupo_id}/etiqueta", dependencies=Escritura)
+def cambiar_etiqueta_grupo(grupo_id: int, entrada: EtiquetaGrupo, conn=Depends(bd)):
+    return coleccion.cambiar_etiqueta_grupo(conn, grupo_id, entrada.pais, entrada.bandera)
 
 
 @app.put("/api/grupos/{grupo_id}/bandera", dependencies=Escritura)

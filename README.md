@@ -63,6 +63,7 @@ MONEDAS_DESARROLLO=1 venv/Scripts/python -m uvicorn api.main:app --reload --port
 | `GET /api/imagenes/{hash}[-m].webp` | Fotos y banderas (caché permanente) |
 | `POST /api/sesion` | Contraseña → token de 30 días. 5 fallos en 15 min desde una IP la bloquean |
 | `POST/PUT/DELETE /api/monedas…`, `PUT …/imagen`, `POST/PUT /api/grupos…`, `PUT /api/paises/{id}`, `POST /api/categorias` | Cambios (con sesión). Al guardar, el monarca y el nombre de la ceca se calculan como en el importador |
+| `PUT /api/grupos/{id}/etiqueta` | Texto del país y bandera de las etiquetas impresas de ese grupo (con sesión). Vacíos: se deducen del nombre |
 | `GET /api/numista/buscar?q=`, `GET /api/numista/tipo?ref=<url o número>` | Numista (con sesión), con caché de 30 días |
 | `GET /api/biblioteca/obras`, `GET /api/biblioteca/obras/{id}` | Biblioteca: todas las obras (con géneros y etiquetas) o una |
 | `POST/PUT/DELETE /api/biblioteca/obras…` | Cambios en la Biblioteca (con sesión). La portada llega como fichero o como URL de Open Library, TMDB o IGDB |
@@ -70,6 +71,14 @@ MONEDAS_DESARROLLO=1 venv/Scripts/python -m uvicorn api.main:app --reload --port
 
 Seguridad: todas las rutas salvo `/api/salud` exigen `X-Api-Key` (solo la conoce la función de Cloudflare Pages);
 escribir exige además `Authorization: Bearer <token>`. Ver `.env.example`.
+
+## Etiquetas
+
+En Colección, «Elegir para etiquetas» marca monedas (todos sus ejemplares); «Revisar y descargar» abre `#/etiquetas`,
+una tabla editable con una fila por ejemplar (los iguales se juntan en `copias`) que se descarga como el JSON de
+`generar_etiquetas.py`. La selección se guarda en el navegador. Valor y unidad salen del título ("10 pesetas Sarasate
+(1994)" → 10 / Pesetas); el país y la bandera, de lo guardado en el grupo («Editar nombre» o «Guardar para el grupo»),
+o si no, del nombre del grupo sin el paréntesis final y sin tildes.
 
 ## Web
 

@@ -5,6 +5,7 @@ import Coleccion from './pages/Coleccion'
 import Ficha from './pages/Ficha'
 import Paises from './pages/Paises'
 import Estadisticas from './pages/Estadisticas'
+import Etiquetas from './pages/Etiquetas'
 import Editor from './pages/Editor'
 import Entrar from './pages/Entrar'
 import Biblioteca from './biblioteca/Biblioteca'
@@ -166,6 +167,7 @@ export default function App() {
       case 'anadir': pagina = <Editor />; break
       case 'editar': pagina = <Editor id={Number(ruta.param)} />; break
       case 'entrar': pagina = <Entrar />; break
+      case 'etiquetas': pagina = <Etiquetas />; break
       default: pagina = <Portada />
     }
   }

@@ -6,6 +6,8 @@ import {
 } from '../datos'
 import Buscador from '../components/Buscador'
 import Lamina, { Bandera } from '../components/Lamina'
+import { useEtiquetas } from './Etiquetas'
+import { banderaEtiqueta, paisEtiqueta } from '../etiquetas'
 
 
 function Campo({ etiqueta, children }) {
@@ -120,6 +122,8 @@ function EditarEntrada({ moneda, porPais, catalogos, cerrar }) {
   const [nombre, setNombre] = useState(grupo.nombre)
   const [paisId, setPaisId] = useState(String(pais.id))
   const [nombrePais, setNombrePais] = useState(pais.nombre)
+  const [etiquetaPais, setEtiquetaPais] = useState(grupo.etiqueta_pais || '')
+  const [etiquetaBandera, setEtiquetaBandera] = useState(grupo.etiqueta_bandera || '')
   const paises = useMemo(
     () => [...catalogos.paises].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), [catalogos])
   const cambiaPais = paisId !== String(pais.id)
@@ -129,6 +133,10 @@ function EditarEntrada({ moneda, porPais, catalogos, cerrar }) {
     const hecho = await accion(async () => {
       if (!porPais && (nombre.trim() !== grupo.nombre || cambiaPais)) {
         await api(`/grupos/${grupo.id}`, { method: 'PUT', body: { nombre: nombre.trim(), pais_id: Number(paisId) } })
+      }
+      if (!porPais && (etiquetaPais.trim() !== (grupo.etiqueta_pais || '')
+        || etiquetaBandera.trim() !== (grupo.etiqueta_bandera || ''))) {
+        await api(`/grupos/${grupo.id}/etiqueta`, { method: 'PUT', body: { pais: etiquetaPais, bandera: etiquetaBandera } })
       }
       if (!cambiaPais && nombrePais.trim() !== pais.nombre) {
         await api(`/paises/${pais.id}`, { method: 'PUT', body: { nombre: nombrePais.trim(), continente: pais.continente } })
@@ -157,6 +165,21 @@ function EditarEntrada({ moneda, porPais, catalogos, cerrar }) {
           onChange={(e) => setNombrePais(e.target.value)} required maxLength={100} disabled={cambiaPais}
           title={cambiaPais ? 'Al cambiar de país, guarda primero y luego renombra el país si hace falta' : undefined} />
       </Campo>
+      {!porPais && (
+        <>
+          <Campo etiqueta="Texto en las etiquetas">
+            <input value={etiquetaPais} onChange={(e) => setEtiquetaPais(e.target.value)} maxLength={100}
+              placeholder={paisEtiqueta({ ...grupo, nombre: nombre || grupo.nombre, etiqueta_pais: null })}
+              title="Usa | para partirlo en dos líneas. Vacío: el nombre de la entrada" />
+          </Campo>
+          <Campo etiqueta="Bandera en las etiquetas">
+            <input value={etiquetaBandera} onChange={(e) => setEtiquetaBandera(e.target.value)} maxLength={100}
+              placeholder={banderaEtiqueta({ etiqueta_bandera: null }, etiquetaPais.trim()
+                || paisEtiqueta({ ...grupo, nombre: nombre || grupo.nombre, etiqueta_pais: null }))}
+              title="Nombre del fichero de banderas/ sin .png. Vacío: el texto de la etiqueta sin tildes" />
+          </Campo>
+        </>
+      )}
       <div className="entrada-editar-botones">
         <button type="submit" className="boton">Guardar</button>
         <button type="button" className="enlace-boton" onClick={cerrar}>Cancelar</button>
@@ -186,6 +209,9 @@ export default function Coleccion({ busqueda }) {
   const [editando, setEditando] = useState(null)
   const [filtros, setFiltros] = useState(() => filtrosDesde(busqueda))
   const [indiceAbierto, setIndiceAbierto] = useState(false)
+  const [eligiendo, setEligiendo] = useState(false)
+  const etiquetas = useEtiquetas()
+  const eleccion = (m) => (eligiendo ? { elegida: etiquetas.elegida(m), alternar: () => etiquetas.alternar(m) } : null)
 
   useEffect(() => {
     setFiltros(filtrosDesde(busqueda))
@@ -232,6 +258,9 @@ export default function Coleccion({ busqueda }) {
                 onClick={() => cambiar({ ...filtros, vista: v })}>{t}</button>
             ))}
           </div>
+          <button type="button" className="enlace-boton" aria-pressed={eligiendo} onClick={() => setEligiendo(!eligiendo)}>
+            {eligiendo ? 'Dejar de elegir' : 'Elegir para etiquetas'}
+          </button>
         </div>
       </header>
 
@@ -274,16 +303,26 @@ export default function Coleccion({ busqueda }) {
                 <EditarEntrada moneda={e.moneda} porPais={porPais} catalogos={catalogos} cerrar={() => setEditando(null)} />
               )}
               <div className="laminas">
-                {e.monedas.map((m) => <Lamina key={m.id} moneda={m} busqueda={sufijo} />)}
+                {e.monedas.map((m) => <Lamina key={m.id} moneda={m} busqueda={sufijo} eleccion={eleccion(m)} />)}
               </div>
             </section>
           )) : (
             <div className="laminas laminas-sueltas">
-              {lista.map((m) => <Lamina key={m.id} moneda={m} busqueda={sufijo} conPais />)}
+              {lista.map((m) => <Lamina key={m.id} moneda={m} busqueda={sufijo} conPais eleccion={eleccion(m)} />)}
             </div>
           )}
         </div>
       </div>
+      {(eligiendo || etiquetas.seleccion.length > 0) && (
+        <div className="barra-etiquetas" role="status">
+          <span>
+            {etiquetas.seleccion.length
+              ? `${plural(etiquetas.seleccion.length, 'etiqueta elegida', 'etiquetas elegidas')}`
+              : 'Pulsa las monedas para elegirlas'}
+          </span>
+          {etiquetas.seleccion.length > 0 && <a className="boton" href="#/etiquetas">Revisar y descargar</a>}
+        </div>
+      )}
     </div>
   )
 }

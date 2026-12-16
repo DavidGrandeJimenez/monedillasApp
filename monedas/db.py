@@ -96,6 +96,11 @@ MIGRACIONES = [
         WHEN 'Muldenhütten (Dresde)' THEN 'Muldenhütten (Dresden)' WHEN 'Hamburgo' THEN 'Hamburg' END
     WHERE ceca_nombre IN ('Berlín', 'Fráncfort', 'Múnich', 'Muldenhütten (Dresde)', 'Hamburgo');
     """,
+    # 3: texto y bandera que llevan las etiquetas impresas de cada grupo (vacíos: se deducen del nombre)
+    """
+    ALTER TABLE grupos ADD COLUMN etiqueta_pais TEXT;
+    ALTER TABLE grupos ADD COLUMN etiqueta_bandera TEXT;
+    """,
 ]
 
 

@@ -19,22 +19,28 @@ function enderezar(e) {
   e.currentTarget.style.setProperty('--ry', '0deg')
 }
 
-export default function Lamina({ moneda, busqueda = '', conPais = false }) {
+// Con `eleccion` ({ elegida, alternar }) la placa no abre la ficha: marca o desmarca la moneda (etiquetas).
+export default function Lamina({ moneda, busqueda = '', conPais = false, eleccion = null }) {
   const imagen = urlImagen(moneda.imagen, true)
+  const Placa = eleccion ? 'button' : 'a'
+  const propias = eleccion
+    ? { type: 'button', 'aria-pressed': eleccion.elegida, onClick: eleccion.alternar }
+    : { href: `#/moneda/${moneda.id}${busqueda}` }
   return (
-    <figure className="lamina">
-      <a
+    <figure className={`lamina${eleccion?.elegida ? ' lamina-elegida' : ''}`}>
+      <Placa
         className="lamina-placa"
-        href={`#/moneda/${moneda.id}${busqueda}`}
+        {...propias}
         onPointerMove={(e) => e.pointerType === 'mouse' && inclinar(e)}
         onPointerLeave={enderezar}
-        aria-label={`${moneda.titulo}, ${moneda.pais.nombre}`}
+        aria-label={`${eleccion ? 'Etiqueta: ' : ''}${moneda.titulo}, ${moneda.pais.nombre}`}
       >
         {imagen
           ? <img src={imagen} alt="" loading="lazy" decoding="async" width="300" height="300" />
           : <span className="lamina-sinfoto">Sin foto</span>}
         <span className="lamina-brillo" aria-hidden="true" />
-      </a>
+        {eleccion && <span className="lamina-marca" aria-hidden="true">{eleccion.elegida ? '✓' : ''}</span>}
+      </Placa>
       <figcaption>
         <span className="lamina-titulo">{moneda.titulo}</span>
         <span className="lamina-datos">

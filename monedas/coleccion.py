@@ -19,7 +19,7 @@ ROMANOS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"
 
 SQL_MONEDAS = """
     SELECT m.id, m.titulo, m.descripcion, m.numista_id, m.enlace, m.imagen, m.imagen_otra, m.notas, m.es_replica, m.orden, m.creada,
-           g.id AS grupo_id, g.nombre AS grupo, g.bandera,
+           g.id AS grupo_id, g.nombre AS grupo, g.bandera, g.etiqueta_pais, g.etiqueta_bandera,
            c.id AS categoria_id, c.nombre AS categoria,
            p.id AS pais_id, p.nombre AS pais, p.continente
     FROM monedas m
@@ -49,7 +49,8 @@ def _moneda(fila: sqlite3.Row, unidades: list) -> dict:
         "notas": fila["notas"], "es_replica": bool(fila["es_replica"]), "creada": fila["creada"],
         "orden": fila["orden"],
         "categoria": {"id": fila["categoria_id"], "nombre": fila["categoria"]},
-        "grupo": {"id": fila["grupo_id"], "nombre": fila["grupo"], "bandera": fila["bandera"]},
+        "grupo": {"id": fila["grupo_id"], "nombre": fila["grupo"], "bandera": fila["bandera"],
+                  "etiqueta_pais": fila["etiqueta_pais"], "etiqueta_bandera": fila["etiqueta_bandera"]},
         "pais": {"id": fila["pais_id"], "nombre": fila["pais"], "continente": fila["continente"]},
         "unidades": unidades,
         "anio_min": min(anios) if anios else None,
@@ -169,7 +170,8 @@ def catalogos(conn) -> dict:
     anios = [u["anio"] for u in unidades if u["anio"]]
 
     grupos = [dict(g) | {"monedas": por_grupo[g["id"]]} for g in conn.execute(
-        "SELECT id, categoria_id, nombre, pais_id, bandera, orden FROM grupos ORDER BY categoria_id, orden, id")]
+        "SELECT id, categoria_id, nombre, pais_id, bandera, etiqueta_pais, etiqueta_bandera, orden FROM grupos"
+        " ORDER BY categoria_id, orden, id")]
     bandera_de_pais = {}
     for g in grupos:
         if g["bandera"] and por_grupo[g["id"]] >= por_grupo.get(bandera_de_pais.get(g["pais_id"], (None, 0))[0], 0):
@@ -378,6 +380,15 @@ def actualizar_grupo(conn, grupo_id: int, nombre: str, pais_id: int) -> dict:
     with conn:
         conn.execute("UPDATE grupos SET nombre = ?, pais_id = ? WHERE id = ?",
                      (nombre.strip(), _pais_id(conn, pais_id, None, None), grupo_id))
+    return dict(conn.execute("SELECT * FROM grupos WHERE id = ?", (grupo_id,)).fetchone())
+
+
+def cambiar_etiqueta_grupo(conn, grupo_id: int, pais: str | None, bandera: str | None) -> dict:
+    """Texto del país y nombre de la bandera (de la carpeta del generador de etiquetas). Vacío: se deduce."""
+    _grupo(conn, grupo_id)
+    with conn:
+        conn.execute("UPDATE grupos SET etiqueta_pais = ?, etiqueta_bandera = ? WHERE id = ?",
+                     ((pais or "").strip() or None, (bandera or "").strip() or None, grupo_id))
     return dict(conn.execute("SELECT * FROM grupos WHERE id = ?", (grupo_id,)).fetchone())
 
 

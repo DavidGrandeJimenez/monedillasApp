@@ -318,3 +318,37 @@ def test_error_de_numista_queda_en_el_registro(con_sesion, monkeypatch, caplog):
                                               "imagen": {"url": "https://en.numista.com/a.jpg"}})
     assert r.status_code == 502 and "403" in r.json()["detail"]
     assert "Numista no deja descargar" in caplog.text
+
+
+def test_etiqueta_del_grupo(cliente):
+    grupo = cliente.get("/api/monedas").json()["monedas"][0]["grupo"]
+    assert grupo["etiqueta_pais"] is None and grupo["etiqueta_bandera"] is None
+    ruta = f"/api/grupos/{grupo['id']}/etiqueta"
+    assert cliente.put(ruta, json={"pais": "X"}).status_code == 401
+    token = cliente.post("/api/sesion", json={"contrasena": CONTRASENA}).json()["token"]
+    cliente.headers["Authorization"] = f"Bearer {token}"
+    con_sesion = cliente
+    r = con_sesion.put(ruta, json={"pais": " Alemania|Occidental ", "bandera": "rfa"})
+    assert r.status_code == 200
+    assert {"etiqueta_pais": "Alemania|Occidental", "etiqueta_bandera": "rfa"}.items() <= r.json().items()
+    moneda = next(m for m in con_sesion.get("/api/monedas").json()["monedas"] if m["grupo"]["id"] == grupo["id"])
+    assert moneda["grupo"]["etiqueta_pais"] == "Alemania|Occidental"
+    catalogo = next(g for g in con_sesion.get("/api/catalogos").json()["grupos"] if g["id"] == grupo["id"])
+    assert catalogo["etiqueta_bandera"] == "rfa"
+    r = con_sesion.put(ruta, json={"pais": "  ", "bandera": None})
+    assert r.json()["etiqueta_pais"] is None and r.json()["etiqueta_bandera"] is None
+    assert con_sesion.put("/api/grupos/9999/etiqueta", json={}).status_code == 404
+
+
+def test_migracion_anade_etiquetas(tmp_path):
+    import sqlite3
+    ruta = tmp_path / "vieja.db"
+    vieja = sqlite3.connect(ruta)
+    for numero, sql in enumerate(db.MIGRACIONES[:2], start=1):
+        vieja.executescript(f"BEGIN; {sql}; PRAGMA user_version = {numero}; COMMIT;")
+    vieja.close()
+    conn = db.conectar(ruta)
+    columnas = {f["name"] for f in conn.execute("PRAGMA table_info(grupos)")}
+    assert {"etiqueta_pais", "etiqueta_bandera"} <= columnas
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == len(db.MIGRACIONES)
+    conn.close()
