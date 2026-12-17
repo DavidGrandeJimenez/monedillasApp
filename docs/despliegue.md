@@ -214,6 +214,27 @@ de contraseñas.
 token no vale o ha caducado, renueva el permiso con `rclone config reconnect gdrive:` (otra vez con el
 `rclone authorize` en el PC, como en el paso 3).
 
+### 4.2 La fuente de las etiquetas
+
+El PDF de etiquetas usa Times New Roman Negrita, que la Pi no trae. Lo más sencillo es instalarla en la propia Pi
+(pide aceptar la licencia de Microsoft con el tabulador y Enter):
+
+```bash
+sudo apt install ttf-mscorefonts-installer
+ls /usr/share/fonts/truetype/msttcorefonts/ | grep -i times   # debe salir timesbd.ttf
+```
+
+La app la busca ahí sola. Ese paquete trae una versión antigua de la fuente: la letra es la misma, pero puede
+haber diferencias mínimas frente a la de Windows. Si quieres exactamente la del PC, cópiala (tiene prioridad):
+
+```bash
+ssh daviduser@<ip-pi> mkdir -p ~/projects/monedillas/data/fuentes
+scp C:/Windows/Fonts/timesbd.ttf daviduser@<ip-pi>:~/projects/monedillas/data/fuentes/
+```
+
+No hace falta reiniciar. Sin fuente, «Descargar PDF» avisa de que falta. Ninguna de las dos entra en la copia de
+seguridad: si se rehace la Pi, vuelve a instalarla o copiarla.
+
 ## 5. Comprobar la clave de Numista
 
 ```bash

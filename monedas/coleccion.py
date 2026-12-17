@@ -9,7 +9,7 @@ import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from monedas import historia, imagenes
+from monedas import etiquetas, historia, imagenes
 from monedas.excel import normalizar
 from monedas.paises import CONTINENTES
 
@@ -388,7 +388,7 @@ def cambiar_etiqueta_grupo(conn, grupo_id: int, pais: str | None, bandera: str |
     _grupo(conn, grupo_id)
     with conn:
         conn.execute("UPDATE grupos SET etiqueta_pais = ?, etiqueta_bandera = ? WHERE id = ?",
-                     ((pais or "").strip() or None, (bandera or "").strip() or None, grupo_id))
+                     ((pais or "").strip() or None, etiquetas.normalizar(bandera) or None, grupo_id))
     return dict(conn.execute("SELECT * FROM grupos WHERE id = ?", (grupo_id,)).fetchone())
 
 

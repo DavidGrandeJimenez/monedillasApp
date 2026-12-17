@@ -101,6 +101,15 @@ MIGRACIONES = [
     ALTER TABLE grupos ADD COLUMN etiqueta_pais TEXT;
     ALTER TABLE grupos ADD COLUMN etiqueta_bandera TEXT;
     """,
+    # 4: catálogo de banderas de etiqueta (PNG tal cual en la carpeta de imágenes, buscadas por nombre)
+    """
+    CREATE TABLE banderas_etiqueta (
+        nombre TEXT PRIMARY KEY,
+        imagen TEXT NOT NULL,
+        escudo INTEGER NOT NULL DEFAULT 0
+    );
+    UPDATE grupos SET etiqueta_bandera = lower(trim(etiqueta_bandera)) WHERE etiqueta_bandera IS NOT NULL;
+    """,
 ]
 
 

@@ -12,6 +12,7 @@ import re
 import sqlite3
 from contextlib import asynccontextmanager
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
@@ -22,11 +23,11 @@ from api import acceso, biblioteca
 from api.acceso import Config, comprobar_clave, exigir_sesion
 from biblioteca import db as biblioteca_db
 from biblioteca.externo import ErrorExterno
-from monedas import coleccion, db, imagenes, numista
+from monedas import coleccion, db, etiquetas, imagenes, numista
 from monedas.paises import CONTINENTES
 
 MAX_IMAGEN = 10 * 1024 * 1024
-NOMBRE_IMAGEN = re.compile(r"^[0-9a-f]{20}(-m)?\.webp$")
+NOMBRE_IMAGEN = re.compile(r"^[0-9a-f]{20}((-m)?\.webp|\.png)$")
 
 
 @asynccontextmanager
@@ -64,6 +65,16 @@ async def no_encontrado(_req, exc):
 @app.exception_handler(ValueError)
 async def no_valido(_req, exc):
     return JSONResponse({"detail": str(exc)}, status_code=409)
+
+
+@app.exception_handler(FileExistsError)
+async def ya_existe(_req, exc):
+    return JSONResponse({"detail": str(exc)}, status_code=409)
+
+
+@app.exception_handler(etiquetas.FaltaFuente)
+async def falta_fuente(_req, exc):
+    return JSONResponse({"detail": str(exc)}, status_code=503)
 
 
 @app.exception_handler(numista.ErrorNumista)
@@ -143,6 +154,30 @@ class EtiquetaGrupo(BaseModel):
     bandera: str | None = Field(default=None, max_length=100)
 
 
+class BanderaEtiqueta(BaseModel):
+    nombre: str = Field(min_length=1, max_length=60)
+    datos_base64: str
+    reemplazar: bool = False
+
+
+class BanderaRenombrar(BaseModel):
+    nombre: str = Field(min_length=1, max_length=60)
+
+
+class Etiqueta(BaseModel):
+    pais: str = Field(default="", max_length=60)
+    bandera: str | None = Field(default=None, max_length=60)
+    valor: str = Field(default="", max_length=30)
+    unidad: str = Field(default="", max_length=40)
+    año: str = Field(default="", max_length=30)
+    copias: int = Field(default=1, ge=1, le=84)
+
+
+class PedidoEtiquetas(BaseModel):
+    nombre: str = Field(default="etiquetas", max_length=80)
+    etiquetas: list[Etiqueta] = Field(min_length=1, max_length=840)
+
+
 class PaisCambio(BaseModel):
     nombre: str = Field(min_length=1, max_length=100)
     continente: str | None = None
@@ -220,7 +255,7 @@ def imagen(nombre: str):
     if not NOMBRE_IMAGEN.match(nombre) or not ruta.is_file():
         raise HTTPException(404, "No existe esa imagen")
     # El nombre es el hash del contenido: nunca cambia, así que se puede cachear para siempre
-    return FileResponse(ruta, media_type="image/webp",
+    return FileResponse(ruta, media_type="image/png" if nombre.endswith(".png") else "image/webp",
                         headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
@@ -315,6 +350,44 @@ def cambiar_bandera(grupo_id: int, entrada: ImagenEntrada, conn=Depends(bd)):
     if entrada.url:
         raise ValueError("Sube la bandera como fichero")
     return coleccion.cambiar_bandera(conn, grupo_id, _bytes_imagen(entrada), db.carpeta_imagenes())
+
+
+# ---------------------------------------------------------------- etiquetas impresas
+
+
+@app.get("/api/etiquetas/banderas", dependencies=Lectura)
+def banderas_etiqueta(conn=Depends(bd)):
+    return etiquetas.banderas(conn)
+
+
+@app.post("/api/etiquetas/banderas", dependencies=Escritura, status_code=201)
+def subir_bandera_etiqueta(entrada: BanderaEtiqueta, conn=Depends(bd)):
+    datos = _bytes_imagen(ImagenEntrada(datos_base64=entrada.datos_base64))
+    return etiquetas.subir_bandera(conn, entrada.nombre, datos, db.carpeta_imagenes(), entrada.reemplazar)
+
+
+@app.put("/api/etiquetas/banderas/{nombre}", dependencies=Escritura)
+def renombrar_bandera_etiqueta(nombre: str, entrada: BanderaRenombrar, conn=Depends(bd)):
+    return etiquetas.renombrar_bandera(conn, nombre, entrada.nombre)
+
+
+@app.delete("/api/etiquetas/banderas/{nombre}", dependencies=Escritura, status_code=204)
+def borrar_bandera_etiqueta(nombre: str, conn=Depends(bd)):
+    etiquetas.borrar_bandera(conn, nombre)
+
+
+@app.post("/api/etiquetas/pdf", dependencies=Escritura)
+def pdf_etiquetas(pedido: PedidoEtiquetas, conn=Depends(bd)):
+    """Hojas A4 listas para imprimir. Las banderas que no están en el catálogo salen con el recuadro vacío y
+    se dicen en la cabecera X-Banderas-Faltan (nombres separados por comas, en URL-encoding)."""
+    if sum(e.copias for e in pedido.etiquetas) > 840:
+        raise ValueError("Como mucho 10 hojas (840 etiquetas) de una vez")
+    nombre = re.sub(r'[\\/:*?"<>|\n]+', " ", pedido.nombre).strip() or "etiquetas"
+    pdf, faltan = etiquetas.generar_pdf(conn, nombre, [e.model_dump() for e in pedido.etiquetas], db.carpeta_imagenes())
+    return Response(pdf, media_type="application/pdf", headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(nombre)}.pdf",
+        "X-Banderas-Faltan": ",".join(quote(f) for f in faltan),
+    })
 
 
 @app.put("/api/paises/{pais_id}", dependencies=Escritura)

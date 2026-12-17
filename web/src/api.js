@@ -26,7 +26,8 @@ function mensajeDeError(datos, estado) {
   return detalle || `La API ha respondido con el error ${estado}.`
 }
 
-export async function api(ruta, { method = 'GET', body } = {}) {
+/** Con `binario`, devuelve la respuesta tal cual (para leer un fichero con .blob() y sus cabeceras). */
+export async function api(ruta, { method = 'GET', body, binario = false } = {}) {
   const cabeceras = {}
   if (body !== undefined) cabeceras['Content-Type'] = 'application/json'
   const token = sesion.token()
@@ -42,6 +43,7 @@ export async function api(ruta, { method = 'GET', body } = {}) {
     throw new ErrorApi('Sin conexión con la Raspberry Pi. Revisa la conexión y vuelve a intentarlo.', 0)
   }
   if (respuesta.status === 204) return null
+  if (binario && respuesta.ok) return respuesta
   const datos = await respuesta.json().catch(() => null)
   if (respuesta.status === 401 && token && method !== 'GET') {
     sesion.borrar()

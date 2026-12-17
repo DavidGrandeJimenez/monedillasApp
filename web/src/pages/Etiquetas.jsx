@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api, urlImagen, useAccion, useApp } from '../api'
 import { normalizar, plural } from '../datos'
 import { banderaEtiqueta, filasDe, jsonEtiquetas, paisEtiqueta, siguienteHornada } from '../etiquetas'
@@ -61,13 +61,26 @@ export function useEtiquetas() {
   }
 }
 
-function descargar(nombre, datos) {
-  const blob = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' })
+function descargar(fichero, blob) {
   const enlace = document.createElement('a')
   enlace.href = URL.createObjectURL(blob)
-  enlace.download = `${nombre}.json`
+  enlace.download = fichero
   enlace.click()
   setTimeout(() => URL.revokeObjectURL(enlace.href), 1000)
+}
+
+export const urlBanderaEtiqueta = (imagen) => `/api/imagenes/${imagen}.png`
+
+/** El catálogo de banderas de etiqueta: { nombre: {nombre, imagen, escudo, grupos} } y cómo recargarlo. */
+export function useBanderasEtiqueta() {
+  const [banderas, setBanderas] = useState(null)
+  const recargar = () => api('/etiquetas/banderas')
+    .then((lista) => setBanderas(Object.fromEntries(lista.map((b) => [b.nombre, b]))))
+    .catch(() => setBanderas({}))
+  useEffect(() => {
+    recargar()
+  }, [])
+  return [banderas, recargar]
 }
 
 const COLUMNAS = [
@@ -79,18 +92,37 @@ const COLUMNAS = [
 ]
 
 export default function Etiquetas() {
-  const { monedas, conSesion } = useApp()
+  const { monedas, conSesion, avisar } = useApp()
   const accion = useAccion()
+  const [banderas] = useBanderasEtiqueta()
+  const [generando, setGenerando] = useState(false)
   const etiquetas = useEtiquetas()
   const filas = useMemo(() => filasDe(monedas, etiquetas.seleccion, etiquetas.cambios),
     [monedas, etiquetas.seleccion, etiquetas.cambios])
   const [nombre, setNombre] = useState(() => siguienteHornada(localStorage.getItem(CLAVE_HORNADA) || ''))
   const total = filas.reduce((n, f) => n + f.copias, 0)
+  const sinBandera = banderas ? filas.filter((f) => !banderas[normalizar(f.bandera)]) : []
+  const limpio = nombre.trim() || 'etiquetas'
 
-  const exportar = () => {
-    const limpio = nombre.trim() || 'etiquetas'
-    descargar(limpio, jsonEtiquetas(limpio, filas))
+  const exportarJson = () => {
+    descargar(`${limpio}.json`, new Blob([JSON.stringify(jsonEtiquetas(limpio, filas), null, 2)], { type: 'application/json' }))
     localStorage.setItem(CLAVE_HORNADA, limpio)
+  }
+
+  // En la Pi una hoja completa tarda unos segundos
+  const exportarPdf = async () => {
+    setGenerando(true)
+    try {
+      const r = await api('/etiquetas/pdf', { method: 'POST', body: jsonEtiquetas(limpio, filas), binario: true })
+      descargar(`${limpio}.pdf`, await r.blob())
+      localStorage.setItem(CLAVE_HORNADA, limpio)
+      const faltan = (r.headers.get('X-Banderas-Faltan') || '').split(',').filter(Boolean).map(decodeURIComponent)
+      if (faltan.length) avisar(`Sin bandera en el catálogo (recuadro vacío): ${faltan.join(', ')}`, true)
+    } catch (e) {
+      avisar(e.message, true)
+    } finally {
+      setGenerando(false)
+    }
   }
 
   // Lo que está escrito en la fila pasa a ser lo de todo el grupo. La bandera que coincide con la deducida del
@@ -110,7 +142,7 @@ export default function Etiquetas() {
         <h1 className="cabeza">Etiquetas</h1>
         <p className="resumen">
           {filas.length
-            ? <>{plural(total, 'etiqueta', 'etiquetas')}{total !== filas.length && ` en ${plural(filas.length, 'fila', 'filas')}`}. Revisa los textos y descarga el JSON para <code>generar_etiquetas.py</code>.</>
+            ? <>{plural(total, 'etiqueta', 'etiquetas')}{total !== filas.length && ` en ${plural(filas.length, 'fila', 'filas')}`}. Revisa los textos y descarga el PDF listo para imprimir (hojas A4 de 4 × 21).</>
             : <>No hay monedas elegidas. En la <a href="#/coleccion">Colección</a>, pulsa «Elegir para etiquetas».</>}
         </p>
         {filas.length > 0 && (
@@ -119,8 +151,14 @@ export default function Etiquetas() {
               <span className="campo-etiqueta">Nombre</span>
               <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} />
             </label>
-            <button type="button" className="boton" onClick={exportar}>Descargar JSON</button>
+            {conSesion
+              ? <button type="button" className="boton" onClick={exportarPdf} disabled={generando}>
+                  {generando ? 'Generando el PDF…' : 'Descargar PDF'}
+                </button>
+              : <span className="etiquetas-nota">Para el PDF, <a href="#/entrar">entra</a> primero.</span>}
+            <button type="button" className="enlace-boton" onClick={exportarJson}>Descargar JSON</button>
             <a className="enlace-boton" href="#/coleccion">Elegir más</a>
+            <a className="enlace-boton" href="#/etiquetas/banderas">Banderas</a>
             <button type="button" className="enlace-boton enlace-discreto"
               onClick={() => window.confirm('¿Quitar todas las monedas elegidas?') && etiquetas.vaciar()}>
               Vaciar
@@ -129,6 +167,15 @@ export default function Etiquetas() {
         )}
       </header>
 
+      {sinBandera.length > 0 && (
+        <p className="etiquetas-aviso">
+          {plural(sinBandera.length, 'fila tiene', 'filas tienen')} una bandera que no está en el{' '}
+          <a href="#/etiquetas/banderas">catálogo</a>: saldría con el recuadro vacío. Elige otra o súbela.
+        </p>
+      )}
+      <datalist id="banderas-etiqueta">
+        {Object.keys(banderas || {}).map((b) => <option key={b} value={b} />)}
+      </datalist>
       {filas.length > 0 && (
         <div className="etiquetas-tabla-marco">
           <table className="etiquetas-tabla">
@@ -151,9 +198,18 @@ export default function Etiquetas() {
                       <a href={`#/moneda/${f.moneda.id}`}>{f.moneda.titulo}</a>
                       <span className="etiquetas-grupo">{g.nombre}</span>
                     </td>
-                    {COLUMNAS.map(([k, t]) => (
-                      <td key={k}>
-                        <input value={f[k]} aria-label={`${t}, ${f.moneda.titulo}`} className={`etiquetas-${k === 'año' ? 'anio' : k}`}
+                    {COLUMNAS.map(([k, t]) => {
+                      const bandera = k === 'bandera' && banderas ? banderas[normalizar(f.bandera)] : null
+                      const falta = k === 'bandera' && banderas && !bandera
+                      return (
+                      <td key={k} className={k === 'bandera' ? 'etiquetas-celda-bandera' : undefined}>
+                        {k === 'bandera' && (bandera
+                          ? <img src={urlBanderaEtiqueta(bandera.imagen)} alt="" className="etiquetas-miniatura" />
+                          : <span className="etiquetas-miniatura etiquetas-miniatura-vacia" aria-hidden="true" />)}
+                        <input value={f[k]} aria-label={`${t}, ${f.moneda.titulo}`}
+                          className={`etiquetas-${k === 'año' ? 'anio' : k}${falta ? ' etiquetas-falta' : ''}`}
+                          list={k === 'bandera' ? 'banderas-etiqueta' : undefined}
+                          aria-invalid={falta || undefined} title={falta ? 'No está en el catálogo de banderas' : undefined}
                           onChange={(e) => etiquetas.cambiar(f.unidades, k, e.target.value)} />
                         {k === 'bandera' && conSesion && !delGrupo && (
                           <button type="button" className="enlace-boton etiquetas-guardar" onClick={() => guardarEnGrupo(f)}
@@ -162,7 +218,8 @@ export default function Etiquetas() {
                           </button>
                         )}
                       </td>
-                    ))}
+                      )
+                    })}
                     <td>
                       <input type="number" min="1" max="99" value={f.copias} className="etiquetas-copias"
                         aria-label={`Copias, ${f.moneda.titulo}`}

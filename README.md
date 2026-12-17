@@ -63,6 +63,8 @@ MONEDAS_DESARROLLO=1 venv/Scripts/python -m uvicorn api.main:app --reload --port
 | `GET /api/imagenes/{hash}[-m].webp` | Fotos y banderas (caché permanente) |
 | `POST /api/sesion` | Contraseña → token de 30 días. 5 fallos en 15 min desde una IP la bloquean |
 | `POST/PUT/DELETE /api/monedas…`, `PUT …/imagen`, `POST/PUT /api/grupos…`, `PUT /api/paises/{id}`, `POST /api/categorias` | Cambios (con sesión). Al guardar, el monarca y el nombre de la ceca se calculan como en el importador |
+| `GET /api/etiquetas/banderas`; `POST`, `PUT /{nombre}` (renombrar, también en los grupos) y `DELETE /{nombre}` con sesión | Catálogo de banderas de etiqueta |
+| `POST /api/etiquetas/pdf` | El PDF de las etiquetas (con sesión). Las banderas que faltan van en la cabecera `X-Banderas-Faltan` |
 | `PUT /api/grupos/{id}/etiqueta` | Texto del país y bandera de las etiquetas impresas de ese grupo (con sesión). Vacíos: se deducen del nombre |
 | `GET /api/numista/buscar?q=`, `GET /api/numista/tipo?ref=<url o número>` | Numista (con sesión), con caché de 30 días |
 | `GET /api/biblioteca/obras`, `GET /api/biblioteca/obras/{id}` | Biblioteca: todas las obras (con géneros y etiquetas) o una |
@@ -75,10 +77,20 @@ escribir exige además `Authorization: Bearer <token>`. Ver `.env.example`.
 ## Etiquetas
 
 En Colección, «Elegir para etiquetas» marca monedas (todos sus ejemplares); «Revisar y descargar» abre `#/etiquetas`,
-una tabla editable con una fila por ejemplar (los iguales se juntan en `copias`) que se descarga como el JSON de
-`generar_etiquetas.py`. La selección se guarda en el navegador. Valor y unidad salen del título ("10 pesetas Sarasate
-(1994)" → 10 / Pesetas); el país y la bandera, de lo guardado en el grupo («Editar nombre» o «Guardar para el grupo»),
-o si no, del nombre del grupo sin el paréntesis final y sin tildes.
+una tabla editable con una fila por ejemplar (los iguales se juntan en `copias`). Con sesión se descarga el **PDF**
+(hojas A4 de 4 × 21); sin ella, el JSON. La selección se guarda en el navegador. Valor y unidad salen del
+título ("10 pesetas Sarasate (1994)" → 10 / Pesetas); el país y la bandera, de lo guardado en el grupo («Editar nombre»
+o «Guardar para el grupo»), o si no, del nombre del grupo sin el paréntesis final y sin tildes.
+
+El dibujo está en `monedas/etiquetas.py`: es el de `generar_etiquetas.py` (carpeta «imagen etiqueta» del PC, que ya no
+se usa) con las mismas medidas, pero sin guardar cada etiqueta como PNG. Las **banderas de etiqueta** son un catálogo
+aparte de las de la enciclopedia (`#/etiquetas/banderas`): PNG tal cual en la carpeta de imágenes (`<hash>.png`),
+buscadas por nombre sin tildes; las de fondo transparente son escudos (centrados y sin marco). Se suben muchas a la
+vez desde esa página; cada fichero toma su nombre («uk.png» → «uk»).
+
+Necesita la fuente **Times New Roman Negrita**: en Windows la coge de `C:/Windows/Fonts/timesbd.ttf`; en la Pi se instala
+con `sudo apt install ttf-mscorefonts-installer`, o se copia a `data/fuentes/timesbd.ttf` (tiene prioridad), o a la
+ruta de `MONEDAS_FUENTE_ETIQUETAS`. No va en el repositorio.
 
 ## Web
 
