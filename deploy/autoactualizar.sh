@@ -37,8 +37,14 @@ main() {
     for s in $SERVICIOS; do
         systemctl is-active -q "$s" || fallo "$s no arranca con la versión nueva" si
     done
+    # En la Pi la API puede tardar en arrancar (importar todo y migrar las bases): se le da hasta un minuto
     if [ -n "$SALUD" ]; then
-        curl -fsS --max-time 10 "$SALUD" >/dev/null || fallo "la API no responde en $SALUD" si
+        local espera=0
+        until curl -fsS --max-time 10 "$SALUD" >/dev/null 2>&1; do
+            espera=$((espera + 3))
+            [ "$espera" -ge 60 ] && fallo "la API no responde en $SALUD tras un minuto" si
+            sleep 3
+        done
     fi
 
     rm -f "$FALLIDO"
@@ -56,6 +62,10 @@ avisar() {
 # fallo <motivo> <reiniciar otra vez: si|no>
 fallo() {
     echo "$1" >&2
+    # Lo último que dijo la API, para saber por qué no arrancó sin tener que buscarlo
+    for s in $SERVICIOS; do
+        journalctl -u "$s" -n 25 --no-pager >&2 2>/dev/null || true
+    done
     # Vuelve al commit anterior conservando cualquier cambio local, y a la versión que funcionaba
     git reset -q --keep "$ANTES" 2>/dev/null || true
     if [ "$2" = "si" ]; then
