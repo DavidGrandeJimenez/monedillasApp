@@ -19,8 +19,10 @@ export default function EditorSitio({ id, busqueda }) {
   const [confirmando, setConfirmando] = useState(false)
   const categorias = useMemo(() => categoriasDe(sitios).map((c) => c.nombre), [sitios])
   const zonas = useMemo(() => zonasDe(sitios).map((z) => z.nombre), [sitios])
-  // Se vuelve a la tabla de sitios con los filtros con los que se salió
-  const volver = `/biblioteca${busqueda ? `?${busqueda}` : '?tipo=sitio'}`
+  // Se vuelve a la ficha del sitio (o a la tabla, si es nuevo o se borra) con los filtros con los que se salió
+  const sufijo = busqueda ? `?${busqueda}` : '?tipo=sitio'
+  const tabla = `/biblioteca${sufijo}`
+  const volver = existente ? `/biblioteca/sitio/${existente.id}${sufijo}` : tabla
 
   if (!conSesion) {
     return (
@@ -50,18 +52,19 @@ export default function EditorSitio({ id, busqueda }) {
       ? api(`/biblioteca/sitios/${existente.id}`, { method: 'PUT', body: cuerpo })
       : api('/biblioteca/sitios', { method: 'POST', body: cuerpo })), existente ? 'Cambios guardados' : 'Sitio añadido')
     setGuardando(false)
-    if (r) ir(volver)
+    if (r) ir(`/biblioteca/sitio/${r.id}${sufijo}`)
   }
 
   const borrar = async () => {
     const hecho = await accion(() => api(`/biblioteca/sitios/${existente.id}`, { method: 'DELETE' }), 'Sitio borrado')
-    if (hecho !== undefined) ir(volver)
+    if (hecho !== undefined) ir(tabla)
   }
 
   return (
     <div className="pagina bib-pagina">
       <p className="bib-migas">
-        <a href="#/biblioteca">Biblioteca</a>{' / '}<a href={`#${volver}`}>Sitios</a>
+        <a href="#/biblioteca">Biblioteca</a>{' / '}<a href={`#${tabla}`}>Sitios</a>
+        {existente && <>{' / '}<a href={`#${volver}`}>{existente.nombre}</a></>}
       </p>
       <h1 className="cabeza bib-titulo">{existente ? 'Editar el sitio' : 'Añadir un sitio'}</h1>
 

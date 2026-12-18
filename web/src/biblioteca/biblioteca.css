@@ -726,6 +726,21 @@ a.bib-ficha:focus-visible {
   min-width: 7.5rem;
 }
 
+/* Toda la fila abre la ficha del sitio */
+.bib-sitio-fila {
+  cursor: pointer;
+}
+
+.bib-sitios-tabla .bib-sitio-nombre a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.bib-sitios-tabla .bib-sitio-nombre a:hover,
+.bib-sitios-tabla .bib-sitio-nombre a:focus-visible {
+  text-decoration: underline;
+}
+
 .bib-sitios-tabla a {
   color: var(--patina);
 }
@@ -790,7 +805,7 @@ a.bib-ficha:focus-visible {
   aspect-ratio: 4 / 3;
 }
 
-.bib-ficha-receta .bib-ficha-cabeza a {
+.bib-ficha-cabeza a {
   color: inherit;
 }
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../api'
+import { ir } from '../App'
 import { plural } from '../datos'
 import { useBiblioteca } from './Biblioteca'
 import { Selector } from './Fichero'
@@ -10,7 +11,8 @@ import {
 
 /**
  * Los sitios, en una tabla con buscar, categoría y orden. En el móvil cada fila se apila como una tarjetita
- * (cada celda con su nombre delante), porque cinco columnas no caben.
+ * (cada celda con su nombre delante), porque cinco columnas no caben. Pulsar en cualquier parte de la fila abre la
+ * ficha del sitio, salvo en sus enlaces y botones, que hacen lo suyo.
  */
 export default function Sitios({ filtros, cambiar }) {
   const { sitios } = useBiblioteca()
@@ -25,6 +27,10 @@ export default function Sitios({ filtros, cambiar }) {
   const sufijo = busquedaDe(filtros)
   const plegados = (filtros.categoria ? 1 : 0) + (filtros.zona ? 1 : 0) + (orden !== 'nombre' ? 1 : 0)
   const activos = (filtros.categoria ? 1 : 0) + (filtros.zona ? 1 : 0) + (filtros.q ? 1 : 0)
+  const abrir = (e, s) => {
+    if (e.target.closest('a, button') || window.getSelection()?.toString()) return
+    ir(`/biblioteca/sitio/${s.id}${sufijo}`)
+  }
   const limpiar = () => cambiar({ ...FILTROS_VACIOS, tipo: filtros.tipo, orden: filtros.orden, vista: filtros.vista })
 
   if (!sitios.length) {
@@ -94,8 +100,10 @@ export default function Sitios({ filtros, cambiar }) {
             </thead>
             <tbody>
               {lista.map((s) => (
-                <tr key={s.id}>
-                  <th scope="row" className="bib-sitio-nombre">{s.nombre}</th>
+                <tr key={s.id} className="bib-sitio-fila" onClick={(e) => abrir(e, s)}>
+                  <th scope="row" className="bib-sitio-nombre">
+                    <a href={`#/biblioteca/sitio/${s.id}${sufijo}`}>{s.nombre}</a>
+                  </th>
                   <td data-campo="Categoría">
                     <button type="button" className="bib-sitio-categoria" title={`Ver solo «${s.categoria}»`}
                       onClick={() => poner('categoria')(s.categoria)}>
@@ -123,7 +131,7 @@ export default function Sitios({ filtros, cambiar }) {
                   </td>
                   {conSesion && (
                     <td className="bib-sitio-editar">
-                      <a href={`#/biblioteca/sitio/${s.id}${sufijo}`} aria-label={`Editar ${s.nombre}`}>Editar</a>
+                      <a href={`#/biblioteca/editar-sitio/${s.id}${sufijo}`} aria-label={`Editar ${s.nombre}`}>Editar</a>
                     </td>
                   )}
                 </tr>

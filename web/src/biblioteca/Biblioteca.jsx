@@ -7,6 +7,7 @@ import Fichero from './Fichero'
 import FichaObra from './FichaObra'
 import EditorObra from './EditorObra'
 import EditorSitio from './EditorSitio'
+import FichaSitio from './FichaSitio'
 import FichaReceta from './FichaReceta'
 import EditorReceta from './EditorReceta'
 import Entrar from '../pages/Entrar'
@@ -33,7 +34,7 @@ export function useAccionBiblioteca() {
 
 /**
  * La app de la Biblioteca: #/biblioteca, #/biblioteca/obra/5, #/biblioteca/anadir, #/biblioteca/editar/5,
- * #/biblioteca/anadir-sitio, #/biblioteca/sitio/5 (editarlo), #/biblioteca/receta/5, #/biblioteca/anadir-receta y
+ * #/biblioteca/sitio/5, #/biblioteca/anadir-sitio, #/biblioteca/editar-sitio/5, #/biblioteca/receta/5, #/biblioteca/anadir-receta y
  * #/biblioteca/editar-receta/5.
  * Se queda montada mientras se navega por dentro, así que las obras, los sitios y las recetas se cargan una sola vez.
  */
@@ -70,8 +71,10 @@ export default function Biblioteca({ sub, id, busqueda }) {
     pagina = <FichaObra id={id} busqueda={busqueda} />
   } else if (sub === 'anadir' || sub === 'editar') {
     pagina = <EditorObra id={sub === 'editar' ? id : null} busqueda={busqueda} />
-  } else if (sub === 'anadir-sitio' || sub === 'sitio') {
-    pagina = <EditorSitio key={sub + id} id={sub === 'sitio' ? id : null} busqueda={busqueda} />
+  } else if (sub === 'sitio') {
+    pagina = <FichaSitio id={id} busqueda={busqueda} />
+  } else if (sub === 'anadir-sitio' || sub === 'editar-sitio') {
+    pagina = <EditorSitio key={sub + id} id={sub === 'editar-sitio' ? id : null} busqueda={busqueda} />
   } else if (sub === 'receta') {
     pagina = <FichaReceta id={id} busqueda={busqueda} />
   } else if (sub === 'anadir-receta' || sub === 'editar-receta') {
