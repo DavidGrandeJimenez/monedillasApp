@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from api.acceso import comprobar_clave, exigir_sesion
 from biblioteca import db as bdb
-from biblioteca import externo, igdb, obras, openlibrary, sitios, tmdb
+from biblioteca import externo, igdb, obras, openlibrary, recetas, sitios, tmdb
 from monedas import db as mdb
 
 MAX_IMAGEN = 10 * 1024 * 1024
@@ -99,18 +99,20 @@ class ObraEntrada(BaseModel):
         return v
 
 
+def _decodificar(datos_base64: str, que: str) -> bytes:
+    try:
+        datos = base64.b64decode(datos_base64.split(",")[-1], validate=True)
+    except (binascii.Error, ValueError):
+        raise ValueError(f"El fichero de {que} no es válido")
+    if len(datos) > MAX_IMAGEN:
+        raise ValueError(f"{que[0].upper()}{que[1:]} pasa de 10 MB")
+    return datos
+
+
 def _portada(p: PortadaEntrada | None) -> str | None:
     if not p:
         return None
-    if p.url:
-        datos = externo.descargar_portada(p.url)
-    else:
-        try:
-            datos = base64.b64decode(p.datos_base64.split(",")[-1], validate=True)
-        except (binascii.Error, ValueError):
-            raise ValueError("El fichero de la portada no es válido")
-        if len(datos) > MAX_IMAGEN:
-            raise ValueError("La portada pasa de 10 MB")
+    datos = externo.descargar_portada(p.url) if p.url else _decodificar(p.datos_base64, "la portada")
     return obras.guardar_portada(datos, mdb.carpeta_imagenes())
 
 
@@ -208,6 +210,95 @@ def actualizar_sitio(sitio_id: int, entrada: SitioEntrada, conn=Depends(bd)):
 @rutas.delete("/sitios/{sitio_id}", dependencies=Escritura, status_code=204)
 def borrar_sitio(sitio_id: int, conn=Depends(bd)):
     sitios.borrar(conn, sitio_id)
+
+
+# Recetas: también aparte de las obras, con su propia tabla. La foto del plato solo se sube desde un fichero.
+
+
+class RecetaEntrada(BaseModel):
+    nombre: str = Field(min_length=1, max_length=200)
+    ingredientes: str = Field(min_length=1, max_length=8000)
+    elaboracion: str = Field(min_length=1, max_length=20000)
+    estado: Literal[bdb.ESTADOS_RECETA]
+    fecha: str | None = None
+    categoria: str = Field(default="", max_length=60)
+    observaciones: str = Field(default="", max_length=4000)
+    url: str | None = Field(default=None, max_length=500)
+    foto_base64: str | None = None
+    quitar_foto: bool = False
+
+    @field_validator("nombre", "categoria")
+    @classmethod
+    def sin_espacios(cls, v: str) -> str:
+        return " ".join(v.split())
+
+    @field_validator("ingredientes", "elaboracion", "observaciones")
+    @classmethod
+    def recortar(cls, v: str) -> str:
+        return v.strip()
+
+    @field_validator("fecha")
+    @classmethod
+    def fecha_valida(cls, v: str | None) -> str | None:
+        v = (v or "").strip() or None
+        if v and not FECHA.match(v):
+            raise ValueError("La fecha va como AAAA, AAAA-MM o AAAA-MM-DD")
+        return v
+
+    @field_validator("url")
+    @classmethod
+    def url_web(cls, v: str | None) -> str | None:
+        v = (v or "").strip() or None
+        if v and not re.match(r"^https?://", v):
+            raise ValueError("La URL tiene que empezar por http:// o https://")
+        return v
+
+    @model_validator(mode="after")
+    def completa(self):
+        for campo, nombre in (("nombre", "el nombre"), ("ingredientes", "los ingredientes"),
+                              ("elaboracion", "la elaboración")):
+            if not getattr(self, campo):
+                raise ValueError(f"Falta {nombre}")
+        if self.estado != "cocinada":
+            self.fecha = None  # la fecha solo tiene sentido si ya se ha cocinado
+        return self
+
+
+def _foto(e: RecetaEntrada) -> str | None:
+    if not e.foto_base64:
+        return None
+    return obras.guardar_portada(_decodificar(e.foto_base64, "la foto"), mdb.carpeta_imagenes())
+
+
+def _datos_receta(e: RecetaEntrada) -> dict:
+    return e.model_dump(exclude={"foto_base64", "quitar_foto"})
+
+
+@rutas.get("/recetas", dependencies=Lectura)
+def listar_recetas(conn=Depends(bd)):
+    lista = recetas.todas(conn)
+    return {"total": len(lista), "recetas": lista}
+
+
+@rutas.get("/recetas/{receta_id}", dependencies=Lectura)
+def ficha_receta(receta_id: int, conn=Depends(bd)):
+    return recetas.una(conn, receta_id)
+
+
+@rutas.post("/recetas", dependencies=Escritura, status_code=201)
+def crear_receta(entrada: RecetaEntrada, conn=Depends(bd)):
+    return recetas.crear(conn, _datos_receta(entrada), _foto(entrada))
+
+
+@rutas.put("/recetas/{receta_id}", dependencies=Escritura)
+def actualizar_receta(receta_id: int, entrada: RecetaEntrada, conn=Depends(bd)):
+    recetas.una(conn, receta_id)  # que no se guarde la foto de una receta que no existe
+    return recetas.actualizar(conn, receta_id, _datos_receta(entrada), _foto(entrada), entrada.quitar_foto)
+
+
+@rutas.delete("/recetas/{receta_id}", dependencies=Escritura, status_code=204)
+def borrar_receta(receta_id: int, conn=Depends(bd)):
+    recetas.borrar(conn, receta_id)
 
 
 # Buscar fichas fuera para rellenarlas: libros en Open Library, películas y series en TMDB, videojuegos en IGDB.

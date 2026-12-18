@@ -256,3 +256,48 @@ def test_buscar_exige_sesion_y_tipo(cliente, con_sesion):
 def test_portada_solo_de_las_fuentes(con_sesion):
     r = con_sesion.post("/api/biblioteca/obras", json=LIBRO | {"portada": {"url": "https://images.igdb.com.evil.com/x.jpg"}})
     assert r.status_code == 409
+
+
+RECETA = {"nombre": "  Tortilla  de patatas ", "ingredientes": "4 huevos\n3 patatas\n", "elaboracion": " Freír y cuajar. ",
+          "estado": "cocinada", "fecha": "2025-11-02", "categoria": " Huevos ", "url": "https://example.com/tortilla"}
+
+
+def test_recetas_alta_cambio_y_borrado(con_sesion):
+    assert con_sesion.get("/api/biblioteca/recetas").json() == {"total": 0, "recetas": []}
+    r = con_sesion.post("/api/biblioteca/recetas", json=RECETA | {"foto_base64": png_base64("yellow")})
+    assert r.status_code == 201, r.text
+    receta = r.json()
+    assert receta["nombre"] == "Tortilla de patatas" and receta["categoria"] == "Huevos"
+    assert receta["ingredientes"] == "4 huevos\n3 patatas" and receta["elaboracion"] == "Freír y cuajar."
+    assert receta["fecha"] == "2025-11-02" and receta["observaciones"] == ""
+    assert receta["foto"] and con_sesion.get(f"/api/imagenes/{receta['foto']}-m.webp").status_code == 200
+
+    # Sin cocinar no hay fecha, aunque llegue; la foto se queda si no se quita
+    cambio = con_sesion.put(f"/api/biblioteca/recetas/{receta['id']}", json=RECETA | {"estado": "pendiente"}).json()
+    assert cambio["estado"] == "pendiente" and cambio["fecha"] is None and cambio["foto"] == receta["foto"]
+    sin_foto = con_sesion.put(f"/api/biblioteca/recetas/{receta['id']}", json=RECETA | {"quitar_foto": True}).json()
+    assert sin_foto["foto"] is None
+
+    # Sin categoría, URL ni observaciones también vale. Las recetas no son obras ni sitios
+    minima = {"nombre": "Gazpacho", "ingredientes": "Tomate", "elaboracion": "Triturar", "estado": "pendiente"}
+    assert con_sesion.post("/api/biblioteca/recetas", json=minima).status_code == 201
+    assert con_sesion.get("/api/biblioteca/recetas").json()["total"] == 2
+    assert con_sesion.get("/api/biblioteca/obras").json()["total"] == 0
+    assert con_sesion.get("/api/biblioteca/sitios").json()["total"] == 0
+
+    assert con_sesion.delete(f"/api/biblioteca/recetas/{receta['id']}").status_code == 204
+    assert con_sesion.get(f"/api/biblioteca/recetas/{receta['id']}").status_code == 404
+    assert con_sesion.put(f"/api/biblioteca/recetas/{receta['id']}", json=RECETA).status_code == 404
+
+
+def test_recetas_exigen_sesion(cliente):
+    assert cliente.get("/api/biblioteca/recetas").status_code == 200
+    assert cliente.post("/api/biblioteca/recetas", json=RECETA).status_code == 401
+
+
+@pytest.mark.parametrize("cambio", [
+    {"nombre": "  "}, {"ingredientes": " \n "}, {"elaboracion": ""}, {"estado": "quemada"}, {"estado": None},
+    {"fecha": "ayer"}, {"url": "ftp://example.com"}, {"foto_base64": "esto no es base64!"},
+])
+def test_recetas_no_validas(con_sesion, cambio):
+    assert con_sesion.post("/api/biblioteca/recetas", json=RECETA | cambio).status_code in (409, 422)

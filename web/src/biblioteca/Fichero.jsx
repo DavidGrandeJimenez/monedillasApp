@@ -4,8 +4,9 @@ import { plural } from '../datos'
 import { useBiblioteca } from './Biblioteca'
 import Tarjeta, { Portada } from './Tarjeta'
 import Sitios from './Sitios'
+import Recetas from './Recetas'
 import {
-  CLAVES_TIPO, ESTADOS, ESTADOS_EN_GENERAL, FILTROS_VACIOS, ORDENES, SITIO, TIPOS, busquedaDe, cuantas, filtrar,
+  CLAVES_TIPO, ESTADOS, ESTADOS_EN_GENERAL, FILTROS_VACIOS, ORDENES, RECETA, SITIO, TIPOS, busquedaDe, cuantas, filtrar,
   filtrosDesde, nombreEstado, ordenar, recuento,
 } from './datos'
 
@@ -22,7 +23,7 @@ export function Selector({ etiqueta, valor, alCambiar, todos, opciones }) {
 }
 
 export default function Fichero({ busqueda }) {
-  const { obras, sitios } = useBiblioteca()
+  const { obras, sitios, recetas } = useBiblioteca()
   const { conSesion } = useApp()
   const [filtros, setFiltros] = useState(() => filtrosDesde(busqueda))
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
@@ -53,9 +54,12 @@ export default function Fichero({ busqueda }) {
 
   const resumen = CLAVES_TIPO.filter((t) => porTipo[t]).map((t) => cuantas(porTipo[t], t))
   const enSitios = filtros.tipo === SITIO
-  // Cambiar de pestaña deja la búsqueda; los filtros y el orden de las obras no valen para los sitios, ni al revés
+  const enRecetas = filtros.tipo === RECETA
+  // Obras, sitios y recetas son cosas distintas: cada una con sus filtros y su orden
+  const apartado = (tipo) => (tipo === SITIO || tipo === RECETA ? tipo : 'obras')
+  // Cambiar de pestaña deja la búsqueda; los filtros y el orden de un apartado no valen para otro
   const aPestana = (tipo) => {
-    if ((tipo === SITIO) !== enSitios) cambiar({ ...FILTROS_VACIOS, tipo, q: filtros.q, vista: filtros.vista })
+    if (apartado(tipo) !== apartado(filtros.tipo)) cambiar({ ...FILTROS_VACIOS, tipo, q: filtros.q, vista: filtros.vista })
     else cambiar({ ...filtros, tipo, genero: '', etiqueta: '' })
   }
 
@@ -72,7 +76,9 @@ export default function Fichero({ busqueda }) {
         </div>
         {conSesion && (enSitios
           ? <a className="boton" href={`#/biblioteca/anadir-sitio${sufijo}`}>Añadir un sitio</a>
-          : <a className="boton" href="#/biblioteca/anadir">Añadir una ficha</a>)}
+          : enRecetas
+            ? <a className="boton" href={`#/biblioteca/anadir-receta${sufijo}`}>Añadir una receta</a>
+            : <a className="boton" href="#/biblioteca/anadir">Añadir una ficha</a>)}
       </header>
 
       <div className="bib-guias" role="group" aria-label="Tipo">
@@ -89,9 +95,13 @@ export default function Fichero({ busqueda }) {
         <button type="button" className="bib-guia-aparte" aria-pressed={enSitios} onClick={() => aPestana(SITIO)}>
           Sitios <span className="bib-guia-num">{sitios.length}</span>
         </button>
+        {/* Las recetas, igual: aparte de las obras y de los sitios */}
+        <button type="button" className="bib-guia-aparte" aria-pressed={enRecetas} onClick={() => aPestana(RECETA)}>
+          Recetas <span className="bib-guia-num">{recetas.length}</span>
+        </button>
       </div>
 
-      {enSitios ? <Sitios filtros={filtros} cambiar={cambiar} /> : (<>
+      {enSitios ? <Sitios filtros={filtros} cambiar={cambiar} /> : enRecetas ? <Recetas filtros={filtros} cambiar={cambiar} /> : (<>
 
       <div className="bib-filtros" data-abiertos={filtrosAbiertos}>
         <label className="campo bib-filtro bib-filtro-buscar">

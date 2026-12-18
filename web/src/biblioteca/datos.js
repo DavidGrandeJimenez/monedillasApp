@@ -222,3 +222,64 @@ export function dominio(url) {
 /** Para abrir la dirección en el mapa del móvil o del ordenador. */
 export const enlaceMapa = (direccion) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`
+
+// ---------------------------------------------------------------- recetas
+// Tampoco son obras: su pestaña («?tipo=receta») va aparte, como la de los sitios, y no cuentan en «Todo».
+
+export const RECETA = 'receta'
+
+export const ESTADOS_RECETA = [['cocinada', 'Cocinadas'], ['pendiente', 'Sin cocinar']]
+
+export const ORDENES_RECETAS = [
+  ['nombre', 'Por nombre'],
+  ['cocinadas', 'Lo último cocinado'],
+  ['categoria', 'Por categoría'],
+  ['anadidas', 'Últimas añadidas'],
+]
+
+/** «Cocinada el 2 de noviembre de 2025», «Cocinada», «Sin cocinar todavía». */
+export function fraseReceta(r) {
+  if (r.estado !== 'cocinada') return 'Sin cocinar todavía'
+  if (!r.fecha) return 'Cocinada'
+  return `Cocinada ${r.fecha.length === 10 ? 'el' : 'en'} ${fechaLegible(r.fecha)}`
+}
+
+/** Los ingredientes, uno por renglón y sin las viñetas que se hayan escrito delante («- », «• », «* »). */
+export const lineasIngredientes = (texto) =>
+  (texto || '').split('\n').map((l) => l.trim().replace(/^[-•*·]\s*/, '')).filter(Boolean)
+
+function textoReceta(r) {
+  if (!r._texto) {
+    r._texto = normalizar([r.nombre, r.categoria, r.ingredientes, r.elaboracion, r.observaciones].join(' '))
+  }
+  return r._texto
+}
+
+export function filtrarRecetas(recetas, f) {
+  const palabras = normalizar(f.q).split(' ').filter(Boolean)
+  return recetas.filter((r) =>
+    (!f.categoria || (r.categoria || '').toLowerCase() === f.categoria.toLowerCase())
+    && (!f.estado || r.estado === f.estado)
+    && (!palabras.length || palabras.every((p) => textoReceta(r).includes(p))))
+}
+
+export function ordenarRecetas(recetas, orden) {
+  const nombre = (r) => normalizar(r.nombre)
+  const claves = {
+    nombre: (r) => [nombre(r), r.id],
+    // Lo cocinado con fecha, de lo más nuevo a lo más viejo; luego lo cocinado sin fecha y al final lo pendiente
+    cocinadas: (r) => [r.estado !== 'cocinada' ? 2 : r.fecha ? 0 : 1, invertir(r.fecha || ''), nombre(r)],
+    // Las que no tienen categoría, al final
+    categoria: (r) => [r.categoria ? 0 : 1, normalizar(r.categoria || ''), nombre(r), r.id],
+    anadidas: (r) => [-r.id],
+  }
+  const clave = claves[orden] || claves.nombre
+  return [...recetas].sort((a, b) => {
+    const [ka, kb] = [clave(a), clave(b)]
+    for (let i = 0; i < ka.length; i += 1) {
+      const c = comparar(ka[i], kb[i])
+      if (c) return c
+    }
+    return 0
+  })
+}

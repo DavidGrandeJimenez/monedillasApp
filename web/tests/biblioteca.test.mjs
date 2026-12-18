@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   FILTROS_VACIOS, busquedaDe, categoriasDe, cuantas, dominio, zonasDe, fechaLegible, filtrar, filtrarSitios, filtrosDesde,
-  fraseEstado, ordenar, ordenarSitios, recuento,
+  filtrarRecetas, fraseEstado, fraseReceta, lineasIngredientes, ordenar, ordenarRecetas, ordenarSitios, recuento,
 } from '../src/biblioteca/datos.js'
 
 const obra = (id, tipo, titulo, extra = {}) => ({
@@ -91,4 +91,28 @@ test('sitios: filtros por categoría y texto, orden y categorías', () => {
   assert.deepEqual(nombres(filtrarSitios(sitios, { q: 'latina', categoria: '' })), ['Casa Lucio', 'El Botín'])
   assert.deepEqual(zonasDe(sitios), [{ nombre: 'La Latina', n: 2 }])
   assert.equal(dominio('https://www.casalucio.es/carta'), 'www.casalucio.es')
+})
+
+test('recetas: filtros, orden, frase del estado e ingredientes', () => {
+  const receta = (id, nombre, extra = {}) => ({
+    id, nombre, ingredientes: '', elaboracion: '', categoria: '', observaciones: '', estado: 'pendiente', fecha: null, ...extra,
+  })
+  const recetas = [
+    receta(1, 'Tortilla de patatas', { categoria: 'Huevos', estado: 'cocinada', fecha: '2025-11-02', ingredientes: '- 4 huevos\n• Patatas\n\n' }),
+    receta(2, 'Gazpacho', { ingredientes: 'Tomate\nPepino' }),
+    receta(3, 'Arroz con leche', { categoria: 'postre', estado: 'cocinada', fecha: '2026-01-10' }),
+    receta(4, 'Crema catalana', { categoria: 'Postre', estado: 'cocinada' }),
+  ]
+  const nombres = (l) => l.map((r) => r.nombre)
+  const f = (cambios) => nombres(filtrarRecetas(recetas, { q: '', categoria: '', estado: '', ...cambios }))
+  assert.deepEqual(f({ categoria: 'Postre' }), ['Arroz con leche', 'Crema catalana'])
+  assert.deepEqual(f({ estado: 'pendiente' }), ['Gazpacho'])
+  assert.deepEqual(f({ q: 'pepino' }), ['Gazpacho'])
+  assert.deepEqual(nombres(ordenarRecetas(recetas, 'nombre')), ['Arroz con leche', 'Crema catalana', 'Gazpacho', 'Tortilla de patatas'])
+  assert.deepEqual(nombres(ordenarRecetas(recetas, 'cocinadas')), ['Arroz con leche', 'Tortilla de patatas', 'Crema catalana', 'Gazpacho'])
+  assert.deepEqual(nombres(ordenarRecetas(recetas, 'categoria')), ['Tortilla de patatas', 'Arroz con leche', 'Crema catalana', 'Gazpacho'])
+  assert.equal(fraseReceta(recetas[0]), 'Cocinada el 2 de noviembre de 2025')
+  assert.equal(fraseReceta(recetas[3]), 'Cocinada')
+  assert.equal(fraseReceta(recetas[1]), 'Sin cocinar todavía')
+  assert.deepEqual(lineasIngredientes(recetas[0].ingredientes), ['4 huevos', 'Patatas'])
 })

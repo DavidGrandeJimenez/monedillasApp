@@ -776,6 +776,54 @@ a.bib-ficha:focus-visible {
   max-width: 44rem;
 }
 
+/* ---------------------------------------------------------------- recetas: fichas, con la foto del plato */
+
+/* La foto del plato, cuadrada en vez de con forma de carátula */
+.bib-ficha-portada.bib-receta-foto {
+  width: 5.6rem;
+  height: 5.6rem;
+}
+
+.bib-ficha-grande .bib-ficha-portada.bib-receta-foto {
+  width: clamp(7rem, 30vw, 14rem);
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.bib-ficha-receta .bib-ficha-cabeza a {
+  color: inherit;
+}
+
+/* Los apartados caen en los renglones de la ficha (24 px) */
+.bib-receta-apartado {
+  margin: 24px 0 0;
+  font-family: var(--maquina);
+  font-size: 0.78rem;
+  font-weight: normal;
+  line-height: 24px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--regla);
+}
+
+.bib-receta-ingredientes-lista {
+  margin: 0;
+  padding-left: 1.3em;
+}
+
+.bib-ficha .bib-receta-texto {
+  margin: 0;
+}
+
+.bib-receta-subir img,
+.bib-receta-subir .bib-portada-vacia {
+  aspect-ratio: 4 / 3;
+}
+
+.bib-receta-fecha {
+  max-width: 12rem;
+}
+
 /* ---------------------------------------------------------------- móvil */
 
 @media (max-width: 720px) {

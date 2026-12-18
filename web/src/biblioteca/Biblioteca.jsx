@@ -7,6 +7,8 @@ import Fichero from './Fichero'
 import FichaObra from './FichaObra'
 import EditorObra from './EditorObra'
 import EditorSitio from './EditorSitio'
+import FichaReceta from './FichaReceta'
+import EditorReceta from './EditorReceta'
 import Entrar from '../pages/Entrar'
 
 const ContextoBiblioteca = createContext(null)
@@ -31,16 +33,17 @@ export function useAccionBiblioteca() {
 
 /**
  * La app de la Biblioteca: #/biblioteca, #/biblioteca/obra/5, #/biblioteca/anadir, #/biblioteca/editar/5,
- * #/biblioteca/anadir-sitio y #/biblioteca/sitio/5 (editarlo).
- * Se queda montada mientras se navega por dentro, así que las obras y los sitios se cargan una sola vez.
+ * #/biblioteca/anadir-sitio, #/biblioteca/sitio/5 (editarlo), #/biblioteca/receta/5, #/biblioteca/anadir-receta y
+ * #/biblioteca/editar-receta/5.
+ * Se queda montada mientras se navega por dentro, así que las obras, los sitios y las recetas se cargan una sola vez.
  */
 export default function Biblioteca({ sub, id, busqueda }) {
-  const [estado, setEstado] = useState({ obras: null, sitios: null, error: null })
+  const [estado, setEstado] = useState({ obras: null, sitios: null, recetas: null, error: null })
 
   const recargar = useCallback(async () => {
     try {
-      const [o, s] = await Promise.all([api('/biblioteca/obras'), api('/biblioteca/sitios')])
-      setEstado({ obras: o.obras, sitios: s.sitios, error: null })
+      const [o, s, r] = await Promise.all([api('/biblioteca/obras'), api('/biblioteca/sitios'), api('/biblioteca/recetas')])
+      setEstado({ obras: o.obras, sitios: s.sitios, recetas: r.recetas, error: null })
     } catch (error) {
       setEstado((e) => ({ ...e, error }))
     }
@@ -69,12 +72,16 @@ export default function Biblioteca({ sub, id, busqueda }) {
     pagina = <EditorObra id={sub === 'editar' ? id : null} busqueda={busqueda} />
   } else if (sub === 'anadir-sitio' || sub === 'sitio') {
     pagina = <EditorSitio key={sub + id} id={sub === 'sitio' ? id : null} busqueda={busqueda} />
+  } else if (sub === 'receta') {
+    pagina = <FichaReceta id={id} busqueda={busqueda} />
+  } else if (sub === 'anadir-receta' || sub === 'editar-receta') {
+    pagina = <EditorReceta key={sub + id} id={sub === 'editar-receta' ? id : null} busqueda={busqueda} />
   } else {
     pagina = <Fichero busqueda={busqueda} />
   }
 
   return (
-    <ContextoBiblioteca.Provider value={{ obras: estado.obras, sitios: estado.sitios, recargar }}>
+    <ContextoBiblioteca.Provider value={{ obras: estado.obras, sitios: estado.sitios, recetas: estado.recetas, recargar }}>
       <div className="bib">{pagina}</div>
     </ContextoBiblioteca.Provider>
   )

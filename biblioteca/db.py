@@ -11,6 +11,7 @@ from monedas.db import RAIZ
 TIPOS = ("pelicula", "serie", "videojuego", "libro")
 ESTADOS = ("terminado", "en_curso", "abandonado", "pendiente")
 CLASES = ("genero", "etiqueta")
+ESTADOS_RECETA = ("cocinada", "pendiente")
 
 MIGRACIONES = [
     # 1: esquema inicial
@@ -64,6 +65,23 @@ MIGRACIONES = [
     # 3: zona o estación de los sitios («Malasaña», «Metro Sol»...), opcional
     """
     ALTER TABLE sitios ADD COLUMN zona TEXT NOT NULL DEFAULT '';
+    """,
+    # 4: recetas de cocina, también aparte de las obras
+    f"""
+    CREATE TABLE recetas (
+        id INTEGER PRIMARY KEY,
+        nombre TEXT NOT NULL,
+        ingredientes TEXT NOT NULL,
+        elaboracion TEXT NOT NULL,
+        estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN {ESTADOS_RECETA}),
+        fecha TEXT,                              -- cuándo se cocinó (solo si está cocinada): AAAA, AAAA-MM o AAAA-MM-DD
+        categoria TEXT NOT NULL DEFAULT '',      -- libre y opcional: «Postre», «Arroz»...
+        observaciones TEXT NOT NULL DEFAULT '',
+        url TEXT,                                -- de dónde se sacó
+        foto TEXT,                               -- nombre de la imagen del plato (como las portadas)
+        creada TEXT NOT NULL DEFAULT (datetime('now')),
+        actualizada TEXT NOT NULL DEFAULT (datetime('now'))
+    );
     """,
 ]
 
