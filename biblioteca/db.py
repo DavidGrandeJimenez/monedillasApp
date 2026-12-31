@@ -12,6 +12,7 @@ TIPOS = ("pelicula", "serie", "videojuego", "libro")
 ESTADOS = ("terminado", "en_curso", "abandonado", "pendiente")
 CLASES = ("genero", "etiqueta")
 ESTADOS_RECETA = ("cocinada", "pendiente")
+CLASES_APARTADO = ("texto", "lista", "regalos")
 
 MIGRACIONES = [
     # 1: esquema inicial
@@ -82,6 +83,37 @@ MIGRACIONES = [
         creada TEXT NOT NULL DEFAULT (datetime('now')),
         actualizada TEXT NOT NULL DEFAULT (datetime('now'))
     );
+    """,
+    # 5: anotaciones privadas: fichas con apartados de texto o de casillas (biblioteca/anotaciones.py)
+    f"""
+    CREATE TABLE anotaciones (
+        id INTEGER PRIMARY KEY,
+        nombre TEXT NOT NULL,                    -- una persona o un tema
+        version INTEGER NOT NULL DEFAULT 1,      -- sube con cada cambio, para no guardar encima de otro
+        creada TEXT NOT NULL DEFAULT (datetime('now')),
+        actualizada TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE apartados (
+        id INTEGER PRIMARY KEY,
+        anotacion_id INTEGER NOT NULL REFERENCES anotaciones(id) ON DELETE CASCADE,
+        orden INTEGER NOT NULL,
+        nombre TEXT NOT NULL,
+        clase TEXT NOT NULL CHECK (clase IN {CLASES_APARTADO}),
+        texto TEXT NOT NULL DEFAULT ''           -- solo los de texto
+    );
+    -- Las casillas de los apartados de lista y de regalos
+    CREATE TABLE elementos (
+        id INTEGER PRIMARY KEY,
+        apartado_id INTEGER NOT NULL REFERENCES apartados(id) ON DELETE CASCADE,
+        orden INTEGER NOT NULL,
+        texto TEXT NOT NULL,
+        enlace TEXT,                             -- enlace, precio y ocasión: regalos
+        precio TEXT NOT NULL DEFAULT '',         -- libre: «25 €», «unos 30»
+        ocasion TEXT NOT NULL DEFAULT '',
+        hecho_el TEXT                            -- cuándo se marcó (AAAA-MM-DD); vacío, sin marcar
+    );
+    CREATE INDEX apartados_anotacion ON apartados(anotacion_id);
+    CREATE INDEX elementos_apartado ON elementos(apartado_id);
     """,
 ]
 

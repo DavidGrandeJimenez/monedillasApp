@@ -1,4 +1,6 @@
 import base64
+import json
+from datetime import date
 
 import httpx
 import pytest
@@ -89,7 +91,7 @@ def test_sitios_no_validos(con_sesion, cambio):
 
 @pytest.fixture
 def fuentes(monkeypatch):
-    """Open Library, TMDB, IGDB y Twitch de mentira: guarda cada petición (URL y cabeceras)."""
+    """Open Library, AniList, TMDB, IGDB y Twitch de mentira: guarda cada petición (URL y cabeceras)."""
     class Llamadas(list):
         pass
 
@@ -100,7 +102,7 @@ def fuentes(monkeypatch):
     def responder(peticion: httpx.Request):
         llamadas.append(peticion)
         host, ruta = peticion.url.host, peticion.url.path
-        if host in ("covers.openlibrary.org", "image.tmdb.org", "images.igdb.com"):
+        if host in ("covers.openlibrary.org", "image.tmdb.org", "images.igdb.com", "s4.anilist.co"):
             return httpx.Response(200, content=png)
         if host == "openlibrary.org" and ruta == "/search.json":
             return httpx.Response(200, json={"docs": [
@@ -128,6 +130,25 @@ def fuentes(monkeypatch):
                     "name": "Twin Peaks", "original_name": "Twin Peaks", "first_air_date": "1990-04-08",
                     "number_of_seasons": 2, "created_by": [{"name": "David Lynch"}, {"name": "Mark Frost"}],
                     "genres": [{"name": "Misterio"}], "overview": "", "poster_path": None})
+        if host == "graphql.anilist.co":
+            variables = json.loads(peticion.content)["variables"]
+            if variables == {"id": 87216}:
+                return httpx.Response(200, json={"data": {"Media": {
+                    "id": 87216, "genres": ["Action", "Rakugo"], "siteUrl": "https://anilist.co/manga/87216",
+                    "description": "Tanjirou &amp; Nezuko.<br><br>\n~!Muere.!~<i>Fin</i><br>\n(Source: VIZ)<br><i>Note: x</i>",
+                    "coverImage": {"extraLarge": "https://s4.anilist.co/file/g.png"}}}})
+            if "id" in variables:
+                return httpx.Response(404, json={"data": {"Media": None}})
+            if variables["q"] == "cerrado":
+                return httpx.Response(403)
+            return httpx.Response(200, json={"data": {"Page": {"media": [
+                {"id": 87216, "title": {"romaji": "Kimetsu no Yaiba", "english": "Demon Slayer"},
+                 "synonyms": ["KnY", "Guardianes de la Noche"], "startDate": {"year": 2016},
+                 "coverImage": {"large": "https://s4.anilist.co/file/m.png"},
+                 "staff": {"edges": [{"role": "Story & Art", "node": {"name": {"full": "Koyoharu Gotouge"}}},
+                                     {"role": "Assistant", "node": {"name": {"full": "X"}}},
+                                     {"role": "Art Assistant", "node": {"name": {"full": "Y"}}}]}},
+                {"id": 2, "title": {"romaji": None, "english": None}, "synonyms": []}]}}})
         if host == "id.twitch.tv":
             tokens.append(peticion.url.params.get("client_id"))
             if peticion.url.params.get("client_secret") != "secreto-igdb":
@@ -188,6 +209,29 @@ def test_libros_en_open_library_con_cache(con_sesion, fuentes):
 
     obra = con_sesion.post("/api/biblioteca/obras", json=LIBRO | {"portada": {"url": dune["portada"]}}).json()
     assert obra["portada"]
+
+
+def test_mangas_en_anilist_con_el_titulo_en_espanol(con_sesion, fuentes):
+    [manga] = buscar(con_sesion, "manga", "guardianes de la noche")
+    assert manga == {"ref": "87216", "titulo": "Guardianes de la Noche", "titulo_original": "Kimetsu no Yaiba",
+                     "autor": "Koyoharu Gotouge", "anio": 2016, "miniatura": "https://s4.anilist.co/file/m.png"}
+    assert buscar(con_sesion, "manga", "kimetsu")[0]["titulo"] == "Demon Slayer"
+    ficha = detalle(con_sesion, "manga", "87216")
+    assert ficha["descripcion"] == "Tanjirou & Nezuko.\n\nFin"
+    assert ficha["generos"] == ["Acción", "Rakugo"] and ficha["etiquetas"] == ["Manga"]
+    n = len(fuentes)
+    detalle(con_sesion, "manga", "87216")
+    assert len(fuentes) == n  # de la caché
+
+    for ref, estado in (("9", 404), ("x", 409)):
+        assert con_sesion.get("/api/biblioteca/detalle", params={"tipo": "manga", "ref": ref}).status_code == estado
+    r = con_sesion.get("/api/biblioteca/buscar", params={"tipo": "manga", "q": "cerrado"})
+    assert r.status_code == 502 and "AniList no admite" in r.json()["detail"]
+
+    # Se guarda como libro; «manga» no es un tipo de obra
+    entrada = LIBRO | {"titulo": manga["titulo"], "etiquetas": ficha["etiquetas"], "portada": {"url": ficha["portada"]}}
+    assert con_sesion.post("/api/biblioteca/obras", json=entrada).json()["portada"]
+    assert con_sesion.post("/api/biblioteca/obras", json=entrada | {"tipo": "manga"}).status_code == 422
 
 
 def test_peliculas_y_series_en_tmdb(con_sesion, fuentes):
@@ -301,3 +345,70 @@ def test_recetas_exigen_sesion(cliente):
 ])
 def test_recetas_no_validas(con_sesion, cambio):
     assert con_sesion.post("/api/biblioteca/recetas", json=RECETA | cambio).status_code in (409, 422)
+
+
+ANOTACION = {"nombre": "  Mi   pareja ", "apartados": [
+    {"nombre": "Ideas de regalo", "clase": "regalos", "elementos": [
+        {"texto": " Bufanda  verde ", "enlace": "https://example.com/b", "precio": "25 €", "ocasion": "Navidad"},
+        {"texto": "Entradas", "hecho_el": "2025-12-25"}]},
+    {"nombre": "No le gusta", "clase": "texto", "texto": "El cilantro\n"}]}
+
+
+def test_anotaciones_alta_cambio_y_borrado(con_sesion):
+    r = con_sesion.post("/api/biblioteca/anotaciones", json=ANOTACION)
+    assert r.status_code == 201, r.text
+    ficha = r.json()
+    regalos, gustos = ficha["apartados"]
+    assert ficha["nombre"] == "Mi pareja" and gustos["texto"] == "El cilantro"
+    assert [e["texto"] for e in regalos["elementos"]] == ["Bufanda verde", "Entradas"]
+    assert regalos["elementos"][0]["precio"] == "25 €" and regalos["elementos"][1]["hecho_el"] == "2025-12-25"
+
+    # Apuntar y marcar sin abrir el editor
+    ruta = "/api/biblioteca/anotaciones"
+    f = con_sesion.post(f"{ruta}/apartados/{regalos['id']}/elementos", json={"texto": "Libro"}).json()
+    libro = f["apartados"][0]["elementos"][-1]
+    assert libro["texto"] == "Libro" and libro["hecho_el"] is None
+    f = con_sesion.put(f"{ruta}/elementos/{libro['id']}/hecho", json={"hecho": True}).json()
+    assert f["apartados"][0]["elementos"][-1]["hecho_el"] == date.today().isoformat()
+    # Marcar lo ya marcado no cambia su fecha
+    f = con_sesion.put(f"{ruta}/elementos/{regalos['elementos'][1]['id']}/hecho", json={"hecho": True}).json()
+    assert f["apartados"][0]["elementos"][1]["hecho_el"] == "2025-12-25"
+    f = con_sesion.put(f"{ruta}/elementos/{libro['id']}/hecho", json={"hecho": False}).json()
+    assert f["apartados"][0]["elementos"][-1]["hecho_el"] is None
+    assert con_sesion.post(f"{ruta}/apartados/{gustos['id']}/elementos", json={"texto": "x"}).status_code == 409
+    assert con_sesion.post(f"{ruta}/apartados/999/elementos", json={"texto": "x"}).status_code == 404
+    assert con_sesion.put(f"{ruta}/elementos/999/hecho", json={"hecho": True}).status_code == 404
+
+    # Guardar con una versión vieja no pisa lo apuntado entretanto
+    vieja = con_sesion.put(f"{ruta}/{ficha['id']}", json=ANOTACION | {"version": ficha["version"]})
+    assert vieja.status_code == 409 and "otra pantalla" in vieja.json()["detail"]
+    assert len(con_sesion.get(ruta).json()["anotaciones"][0]["apartados"][0]["elementos"]) == 3
+    cambio = con_sesion.put(f"{ruta}/{ficha['id']}", json={
+        "nombre": "Ana", "version": f["version"], "apartados": [ANOTACION["apartados"][1]]}).json()
+    assert cambio["nombre"] == "Ana" and [a["nombre"] for a in cambio["apartados"]] == ["No le gusta"]
+
+    assert con_sesion.delete(f"{ruta}/{ficha['id']}").status_code == 204
+    assert con_sesion.delete(f"{ruta}/{ficha['id']}").status_code == 404
+    conn = bdb.conectar()
+    assert [conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("apartados", "elementos")] == [0, 0]
+    conn.close()
+
+
+def test_anotaciones_son_privadas(cliente):
+    """Al revés que el resto de la Biblioteca, sin sesión no se puede ni leer."""
+    ruta = "/api/biblioteca/anotaciones"
+    peticiones = [("GET", ruta, None), ("POST", ruta, ANOTACION), ("PUT", f"{ruta}/1", ANOTACION | {"version": 1}),
+                  ("DELETE", f"{ruta}/1", None), ("POST", f"{ruta}/apartados/1/elementos", {"texto": "x"}),
+                  ("PUT", f"{ruta}/elementos/1/hecho", {"hecho": True})]
+    for metodo, url, cuerpo in peticiones:
+        assert cliente.request(metodo, url, json=cuerpo).status_code == 401, (metodo, url)
+
+
+@pytest.mark.parametrize("cambio", [
+    {"nombre": "  "}, {"apartados": [{"nombre": " ", "clase": "texto"}]}, {"apartados": [{"nombre": "x", "clase": "otra"}]},
+    {"apartados": [{"nombre": "x", "clase": "lista", "elementos": [{"texto": "  "}]}]},
+    {"apartados": [{"nombre": "x", "clase": "regalos", "elementos": [{"texto": "x", "enlace": "javascript:alert(1)"}]}]},
+    {"apartados": [{"nombre": "x", "clase": "lista", "elementos": [{"texto": "x", "hecho_el": "ayer"}]}]},
+])
+def test_anotaciones_no_validas(con_sesion, cambio):
+    assert con_sesion.post("/api/biblioteca/anotaciones", json=ANOTACION | cambio).status_code in (409, 422)

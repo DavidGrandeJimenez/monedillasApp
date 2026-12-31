@@ -75,14 +75,20 @@ function Terminos({ etiqueta, ayuda, valores, setValores, sugerencias }) {
 // De dónde se rellena cada tipo de ficha
 const FUENTES = {
   libro: { nombre: 'Open Library', etiqueta: 'Título o autor', ejemplo: '«El nombre de la rosa» o «Umberto Eco»' },
+  manga: { nombre: 'AniList', etiqueta: 'Título', ejemplo: '«Guardianes de la noche»' },
   pelicula: { nombre: 'TMDB', etiqueta: 'Título', ejemplo: '«El viaje de Chihiro»' },
   serie: { nombre: 'TMDB', etiqueta: 'Título', ejemplo: '«Twin Peaks»' },
   videojuego: { nombre: 'IGDB', etiqueta: 'Título', ejemplo: '«Breath of the Wild»' },
 }
 
-/** Buscar la obra fuera (Open Library, TMDB o IGDB) y rellenar la ficha con lo que tenga. */
+/**
+ * Buscar la obra fuera (Open Library, AniList, TMDB o IGDB) y rellenar la ficha con lo que tenga. Los mangas son
+ * libros, pero se buscan en otra fuente: se elige aquí.
+ */
 function BuscarFuera({ tipo, alElegir }) {
-  const fuente = FUENTES[tipo]
+  const [manga, setManga] = useState(false)
+  const origen = tipo === 'libro' && manga ? 'manga' : tipo
+  const fuente = FUENTES[origen]
   const [texto, setTexto] = useState('')
   const [resultados, setResultados] = useState(null)
   const [ocupado, setOcupado] = useState(false)
@@ -102,18 +108,35 @@ function BuscarFuera({ tipo, alElegir }) {
 
   const buscar = () => {
     if (texto.trim().length < 2 || ocupado) return
-    consultar(`/biblioteca/buscar?tipo=${tipo}&q=${encodeURIComponent(texto)}`, (r) => setResultados(r.resultados))
+    consultar(`/biblioteca/buscar?tipo=${origen}&q=${encodeURIComponent(texto)}`, (r) => setResultados(r.resultados))
   }
 
-  const elegir = (r) => consultar(`/biblioteca/detalle?tipo=${tipo}&ref=${encodeURIComponent(r.ref)}`, (d) => {
+  const elegir = (r) => consultar(`/biblioteca/detalle?tipo=${origen}&ref=${encodeURIComponent(r.ref)}`, (d) => {
     alElegir(r, d)
     setResultados(null)
     setTexto('')
   })
 
+  const cambiarManga = (valor) => {
+    setManga(valor)
+    setResultados(null)
+    setError('')
+  }
+
   return (
     <section className="bib-buscar" aria-labelledby="bib-buscar-titulo">
       <h2 id="bib-buscar-titulo" className="bib-seccion">Rellenarla desde {fuente.nombre}</h2>
+      {tipo === 'libro' && (
+        <fieldset className="bib-estados bib-buscar-que">
+          <legend className="visualmente-oculto">Qué buscas</legend>
+          {[[false, 'Libro'], [true, 'Manga']].map(([v, t]) => (
+            <label key={t} className="bib-estado-opcion">
+              <input type="radio" name="que-buscas" checked={manga === v} disabled={ocupado} onChange={() => cambiarManga(v)} />
+              {t}
+            </label>
+          ))}
+        </fieldset>
+      )}
       {/* No es un <form>: va dentro del formulario de la ficha. Intro y el botón llaman a buscar(). */}
       <div className="buscar-numista" role="search">
         <label className="campo">
@@ -155,7 +178,7 @@ export default function EditorObra({ id, busqueda }) {
   const accion = useAccionBiblioteca()
   const existente = id ? obras.find((o) => o.id === id) : null
   const [form, setForm] = useState(() => (existente ? desdeObra(existente) : vacio()))
-  const [portada, setPortada] = useState(null) // { datos } subida o { url } de Open Library, TMDB o IGDB
+  const [portada, setPortada] = useState(null) // { datos } subida o { url } de Open Library, AniList, TMDB o IGDB
   const [quitarPortada, setQuitarPortada] = useState(false)
   const [temas, setTemas] = useState([])
   const [guardando, setGuardando] = useState(false)
@@ -207,6 +230,8 @@ export default function EditorObra({ id, busqueda }) {
         descripcion: d.descripcion || f.descripcion,
         enlace: d.enlace || f.enlace,
         generos: [...f.generos, ...(d.generos || []).filter((g) => !f.generos.includes(g))],
+        etiquetas: [...f.etiquetas, ...(d.etiquetas || [])
+          .filter((t) => !f.etiquetas.some((x) => x.toLowerCase() === t.toLowerCase()))],
       }
     })
     setTemas(d.temas || [])

@@ -140,12 +140,13 @@ export function cuantas(n, tipo) {
   return `${n.toLocaleString('es-ES')} ${t.varios.toLowerCase()}`
 }
 
-/** El nombre de la web de un enlace, si es una de las fuentes: «TMDB», «IGDB», «Open Library». */
+/** El nombre de la web de un enlace, si es una de las fuentes: «TMDB», «IGDB», «Open Library», «AniList». */
 export function fuenteDe(enlace) {
   if (/themoviedb\.org/.test(enlace || '')) return 'TMDB'
   if (/igdb\.com/.test(enlace || '')) return 'IGDB'
   if (/rawg\.io/.test(enlace || '')) return 'RAWG'
   if (/openlibrary\.org/.test(enlace || '')) return 'Open Library'
+  if (/anilist\.co/.test(enlace || '')) return 'AniList'
   return null
 }
 
@@ -282,4 +283,37 @@ export function ordenarRecetas(recetas, orden) {
     }
     return 0
   })
+}
+
+// ---------------------------------------------------------------- anotaciones
+// Fichas privadas (una persona, un tema) con apartados. Su pestaña («?tipo=anotacion») solo sale con la sesión abierta.
+
+export const ANOTACION = 'anotacion'
+
+export const CLASES_APARTADO = [['texto', 'Texto'], ['lista', 'Casillas'], ['regalos', 'Ideas de regalo']]
+export const esLista = (apartado) => apartado.clase !== 'texto'
+
+export const PLANTILLAS = {
+  persona: {
+    nombre: 'Una persona',
+    apartados: [['Ideas de regalo', 'regalos'], ['Le gusta', 'texto'], ['No le gusta', 'texto'], ['Notas', 'texto']],
+  },
+  blanco: { nombre: 'En blanco', apartados: [['Notas', 'texto']] },
+}
+
+/** Lo que se ve de un apartado en la tarjeta: el texto en un renglón, o lo que queda sin marcar. */
+export function resumenApartado(a) {
+  if (!esLista(a)) return a.texto.split('\n').map((l) => l.trim()).filter(Boolean).join(', ')
+  const pendientes = a.elementos.filter((e) => !e.hecho_el)
+  if (!pendientes.length) return a.elementos.length ? 'todo marcado' : ''
+  return pendientes.map((e) => e.texto).join(', ')
+}
+
+/** Busca en el nombre y en todo lo apuntado, sin tildes; las fichas salen por orden alfabético. */
+export function filtrarAnotaciones(fichas, q) {
+  const palabras = normalizar(q).split(' ').filter(Boolean)
+  const texto = (f) => normalizar([f.nombre, ...f.apartados.flatMap((a) => [a.nombre, a.texto,
+    ...a.elementos.flatMap((e) => [e.texto, e.precio, e.ocasion])])].join(' '))
+  return fichas.filter((f) => palabras.every((p) => texto(f).includes(p)))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 }

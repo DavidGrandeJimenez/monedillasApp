@@ -1,5 +1,5 @@
 """Rutas de la Biblioteca (/api/biblioteca/...). Misma seguridad que las de monedas: leer es público (con la
-API_KEY de la función de Pages) y cambiar exige la sesión. Las portadas se guardan junto a las fotos de monedas y
+API_KEY de la función de Pages) y cambiar exige la sesión. Las anotaciones son privadas: también leerlas la exige. Las portadas se guardan junto a las fotos de monedas y
 se sirven por /api/imagenes/."""
 import base64
 import binascii
@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from api.acceso import comprobar_clave, exigir_sesion
 from biblioteca import db as bdb
-from biblioteca import externo, igdb, obras, openlibrary, recetas, sitios, tmdb
+from biblioteca import anilist, anotaciones, externo, igdb, obras, openlibrary, recetas, sitios, tmdb
 from monedas import db as mdb
 
 MAX_IMAGEN = 10 * 1024 * 1024
@@ -32,7 +32,7 @@ def bd():
 
 
 class PortadaEntrada(BaseModel):
-    """La portada llega como URL de Open Library, TMDB o IGDB (se descarga aquí) o como fichero en base64."""
+    """La portada llega como URL de Open Library, AniList, TMDB o IGDB (se descarga aquí) o como fichero en base64."""
     url: str | None = Field(default=None, max_length=500)
     datos_base64: str | None = None
 
@@ -301,17 +301,136 @@ def borrar_receta(receta_id: int, conn=Depends(bd)):
     recetas.borrar(conn, receta_id)
 
 
-# Buscar fichas fuera para rellenarlas: libros en Open Library, películas y series en TMDB, videojuegos en IGDB.
+# Anotaciones: fichas de personas o temas, con apartados. Son privadas (regalos, gustos de la gente...), así que
+# TODAS sus rutas, también las de leer, van con Escritura.
+
+DIA = re.compile(r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
+
+
+class ElementoEntrada(BaseModel):
+    texto: str = Field(min_length=1, max_length=500)
+    enlace: str | None = Field(default=None, max_length=1000)
+    precio: str = Field(default="", max_length=40)
+    ocasion: str = Field(default="", max_length=60)
+    hecho_el: str | None = None
+
+    @field_validator("texto", "precio", "ocasion")
+    @classmethod
+    def sin_espacios(cls, v: str) -> str:
+        return " ".join(v.split())
+
+    @field_validator("texto")
+    @classmethod
+    def con_texto(cls, v: str) -> str:
+        if not v:
+            raise ValueError("Hay una casilla sin texto")
+        return v
+
+    @field_validator("enlace")
+    @classmethod
+    def enlace_web(cls, v: str | None) -> str | None:
+        v = (v or "").strip() or None
+        if v and not re.match(r"^https?://", v):
+            raise ValueError("El enlace tiene que empezar por http:// o https://")
+        return v
+
+    @field_validator("hecho_el")
+    @classmethod
+    def dia_valido(cls, v: str | None) -> str | None:
+        v = (v or "").strip() or None
+        if v and not DIA.match(v):
+            raise ValueError("La fecha va como AAAA-MM-DD")
+        return v
+
+
+class ApartadoEntrada(BaseModel):
+    nombre: str = Field(min_length=1, max_length=80)
+    clase: Literal[bdb.CLASES_APARTADO]
+    texto: str = Field(default="", max_length=10000)
+    elementos: list[ElementoEntrada] = Field(default=[], max_length=500)
+
+    @field_validator("nombre")
+    @classmethod
+    def con_nombre(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if not v:
+            raise ValueError("Hay un apartado sin nombre")
+        return v
+
+    @field_validator("texto")
+    @classmethod
+    def recortar(cls, v: str) -> str:
+        return v.strip()
+
+
+class AnotacionEntrada(BaseModel):
+    nombre: str = Field(min_length=1, max_length=120)
+    apartados: list[ApartadoEntrada] = Field(default=[], max_length=40)
+
+    @field_validator("nombre")
+    @classmethod
+    def con_nombre(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if not v:
+            raise ValueError("Falta el nombre")
+        return v
+
+
+class AnotacionCambio(AnotacionEntrada):
+    version: int
+
+
+class Marca(BaseModel):
+    hecho: bool
+
+
+@rutas.get("/anotaciones", dependencies=Escritura)
+def listar_anotaciones(conn=Depends(bd)):
+    lista = anotaciones.todas(conn)
+    return {"total": len(lista), "anotaciones": lista}
+
+
+@rutas.post("/anotaciones", dependencies=Escritura, status_code=201)
+def crear_anotacion(entrada: AnotacionEntrada, conn=Depends(bd)):
+    return anotaciones.crear(conn, entrada.model_dump())
+
+
+@rutas.put("/anotaciones/{anotacion_id}", dependencies=Escritura)
+def actualizar_anotacion(anotacion_id: int, entrada: AnotacionCambio, conn=Depends(bd)):
+    return anotaciones.actualizar(conn, anotacion_id, entrada.model_dump(), entrada.version)
+
+
+@rutas.delete("/anotaciones/{anotacion_id}", dependencies=Escritura, status_code=204)
+def borrar_anotacion(anotacion_id: int, conn=Depends(bd)):
+    anotaciones.borrar(conn, anotacion_id)
+
+
+@rutas.post("/anotaciones/apartados/{apartado_id}/elementos", dependencies=Escritura, status_code=201)
+def anadir_elemento(apartado_id: int, entrada: ElementoEntrada, conn=Depends(bd)):
+    return anotaciones.anadir_elemento(conn, apartado_id, entrada.model_dump())
+
+
+@rutas.put("/anotaciones/elementos/{elemento_id}/hecho", dependencies=Escritura)
+def marcar_elemento(elemento_id: int, entrada: Marca, conn=Depends(bd)):
+    return anotaciones.marcar(conn, elemento_id, entrada.hecho)
+
+
+# Buscar fichas fuera para rellenarlas: libros en Open Library, mangas en AniList, películas y series en TMDB, videojuegos en IGDB.
 # Solo con sesión, para que nadie use la Raspberry (y sus claves) como buscador.
+# «manga» solo vale para buscar: la ficha se guarda como libro.
+
+TipoBusqueda = Literal[(*bdb.TIPOS, "manga")]
 
 
 @rutas.get("/buscar", dependencies=Escritura)
-def buscar(tipo: Literal[bdb.TIPOS], q: str = Query(max_length=150), conn=Depends(bd)):
+def buscar(tipo: TipoBusqueda, q: str = Query(max_length=150), conn=Depends(bd)):
     q = q.strip()
     if len(q) < 2:
         raise ValueError("Escribe al menos dos letras para buscar")
     if tipo == "libro":
         resultados = openlibrary.buscar(conn, q)
+    elif tipo == "manga":
+        resultados = anilist.buscar(conn, q)
     elif tipo == "videojuego":
         resultados = igdb.buscar(conn, q)
     else:
@@ -320,10 +439,12 @@ def buscar(tipo: Literal[bdb.TIPOS], q: str = Query(max_length=150), conn=Depend
 
 
 @rutas.get("/detalle", dependencies=Escritura)
-def detalle(tipo: Literal[bdb.TIPOS], ref: str = Query(max_length=40), conn=Depends(bd)):
+def detalle(tipo: TipoBusqueda, ref: str = Query(max_length=40), conn=Depends(bd)):
     """Lo que la búsqueda no trae (descripción, géneros, dirección...). La web lo junta con el resultado elegido."""
     if tipo == "libro":
         return openlibrary.detalle(conn, ref)
+    if tipo == "manga":
+        return anilist.detalle(conn, ref)
     if tipo == "videojuego":
         return igdb.detalle(conn, ref)
     return tmdb.detalle(conn, tipo, ref)

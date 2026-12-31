@@ -1,4 +1,4 @@
-"""Lo común a las fuentes de fichas (Open Library, TMDB e IGDB): peticiones con caché de 30 días en la tabla cache
+"""Lo común a las fuentes de fichas (Open Library, AniList, TMDB e IGDB): peticiones con caché de 30 días en la tabla cache
 de la Biblioteca, errores y descarga de portadas solo de sus servidores de imágenes."""
 import json
 from urllib.parse import urlparse
@@ -9,7 +9,7 @@ DIAS_CACHE = 30
 MAX_IMAGEN = 10 * 1024 * 1024
 CABECERAS = {"User-Agent": "monedillas-biblioteca/1.0"}
 # Solo se descargan portadas de aquí: la API no baja direcciones cualesquiera
-SERVIDORES_IMAGENES = {"covers.openlibrary.org", "image.tmdb.org", "images.igdb.com"}
+SERVIDORES_IMAGENES = {"covers.openlibrary.org", "image.tmdb.org", "images.igdb.com", "s4.anilist.co"}
 
 
 class ErrorExterno(Exception):
@@ -59,7 +59,7 @@ def pedir(conn, fuente: str, url: str, parametros: dict, secretos: dict | None =
 def descargar_portada(url: str) -> bytes:
     partes = urlparse(url or "")
     if partes.scheme != "https" or partes.hostname not in SERVIDORES_IMAGENES:
-        raise ValueError("Solo se pueden descargar portadas de Open Library, TMDB o IGDB")
+        raise ValueError("Solo se pueden descargar portadas de Open Library, AniList, TMDB o IGDB")
     try:
         with cliente() as c:
             r = c.get(url)

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  filtrarAnotaciones, fuenteDe, resumenApartado,
   FILTROS_VACIOS, busquedaDe, categoriasDe, cuantas, dominio, zonasDe, fechaLegible, filtrar, filtrarSitios, filtrosDesde,
   filtrarRecetas, fraseEstado, fraseReceta, lineasIngredientes, ordenar, ordenarRecetas, ordenarSitios, recuento,
 } from '../src/biblioteca/datos.js'
@@ -115,4 +116,19 @@ test('recetas: filtros, orden, frase del estado e ingredientes', () => {
   assert.equal(fraseReceta(recetas[3]), 'Cocinada')
   assert.equal(fraseReceta(recetas[1]), 'Sin cocinar todavía')
   assert.deepEqual(lineasIngredientes(recetas[0].ingredientes), ['4 huevos', 'Patatas'])
+})
+
+test('las anotaciones se buscan en todo su contenido y se resumen por lo que falta', () => {
+  const regalo = (texto, hecho_el = null) => ({ texto, precio: '', ocasion: 'Navidad', hecho_el })
+  const fichas = [
+    { nombre: 'Zoe', apartados: [{ nombre: 'Le gusta', clase: 'texto', texto: 'El té\n\nLos jazmines', elementos: [] }] },
+    { nombre: 'Ana', apartados: [{ nombre: 'Ideas', clase: 'regalos', texto: '', elementos: [regalo('Bufanda'), regalo('Libro', '2025-12-25')] }] },
+  ]
+  const nombres = (q) => filtrarAnotaciones(fichas, q).map((f) => f.nombre)
+  assert.deepEqual(nombres(''), ['Ana', 'Zoe'])
+  assert.deepEqual(nombres('te jazmines'), ['Zoe'])
+  assert.deepEqual(nombres('navidad'), ['Ana'])
+  assert.equal(resumenApartado(fichas[0].apartados[0]), 'El té, Los jazmines')
+  assert.equal(resumenApartado(fichas[1].apartados[0]), 'Bufanda')
+  assert.equal(fuenteDe('https://anilist.co/manga/1'), 'AniList')
 })

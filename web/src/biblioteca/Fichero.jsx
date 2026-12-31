@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../api'
 import { plural } from '../datos'
-import { useBiblioteca } from './Biblioteca'
+import { Privado, useBiblioteca } from './Biblioteca'
 import Tarjeta, { Portada } from './Tarjeta'
 import Sitios from './Sitios'
 import Recetas from './Recetas'
+import Anotaciones from './Anotaciones'
 import {
-  CLAVES_TIPO, ESTADOS, ESTADOS_EN_GENERAL, FILTROS_VACIOS, ORDENES, RECETA, SITIO, TIPOS, busquedaDe, cuantas, filtrar,
-  filtrosDesde, nombreEstado, ordenar, recuento,
+  ANOTACION, CLAVES_TIPO, ESTADOS, ESTADOS_EN_GENERAL, FILTROS_VACIOS, ORDENES, RECETA, SITIO, TIPOS, busquedaDe, cuantas,
+  filtrar, filtrosDesde, nombreEstado, ordenar, recuento,
 } from './datos'
 
 export function Selector({ etiqueta, valor, alCambiar, todos, opciones }) {
@@ -23,7 +24,7 @@ export function Selector({ etiqueta, valor, alCambiar, todos, opciones }) {
 }
 
 export default function Fichero({ busqueda }) {
-  const { obras, sitios, recetas } = useBiblioteca()
+  const { obras, sitios, recetas, anotaciones } = useBiblioteca()
   const { conSesion } = useApp()
   const [filtros, setFiltros] = useState(() => filtrosDesde(busqueda))
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
@@ -55,8 +56,9 @@ export default function Fichero({ busqueda }) {
   const resumen = CLAVES_TIPO.filter((t) => porTipo[t]).map((t) => cuantas(porTipo[t], t))
   const enSitios = filtros.tipo === SITIO
   const enRecetas = filtros.tipo === RECETA
-  // Obras, sitios y recetas son cosas distintas: cada una con sus filtros y su orden
-  const apartado = (tipo) => (tipo === SITIO || tipo === RECETA ? tipo : 'obras')
+  const enAnotaciones = filtros.tipo === ANOTACION
+  // Obras, sitios, recetas y anotaciones son cosas distintas: cada una con sus filtros y su orden
+  const apartado = (tipo) => ([SITIO, RECETA, ANOTACION].includes(tipo) ? tipo : 'obras')
   // Cambiar de pestaña deja la búsqueda; los filtros y el orden de un apartado no valen para otro
   const aPestana = (tipo) => {
     if (apartado(tipo) !== apartado(filtros.tipo)) cambiar({ ...FILTROS_VACIOS, tipo, q: filtros.q, vista: filtros.vista })
@@ -78,7 +80,9 @@ export default function Fichero({ busqueda }) {
           ? <a className="boton" href={`#/biblioteca/anadir-sitio${sufijo}`}>Añadir un sitio</a>
           : enRecetas
             ? <a className="boton" href={`#/biblioteca/anadir-receta${sufijo}`}>Añadir una receta</a>
-            : <a className="boton" href="#/biblioteca/anadir">Añadir una ficha</a>)}
+            : enAnotaciones
+              ? <a className="boton" href={`#/biblioteca/anadir-anotacion${sufijo}`}>Nueva ficha</a>
+              : <a className="boton" href="#/biblioteca/anadir">Añadir una ficha</a>)}
       </header>
 
       <div className="bib-guias" role="group" aria-label="Tipo">
@@ -99,9 +103,16 @@ export default function Fichero({ busqueda }) {
         <button type="button" className="bib-guia-aparte" aria-pressed={enRecetas} onClick={() => aPestana(RECETA)}>
           Recetas <span className="bib-guia-num">{recetas.length}</span>
         </button>
+        {/* Las anotaciones son privadas: sin sesión ni siquiera sale la pestaña */}
+        {conSesion && (
+          <button type="button" className="bib-guia-aparte" aria-pressed={enAnotaciones} onClick={() => aPestana(ANOTACION)}>
+            Anotaciones {anotaciones && <span className="bib-guia-num">{anotaciones.length}</span>}
+          </button>
+        )}
       </div>
 
-      {enSitios ? <Sitios filtros={filtros} cambiar={cambiar} /> : enRecetas ? <Recetas filtros={filtros} cambiar={cambiar} /> : (<>
+      {enSitios ? <Sitios filtros={filtros} cambiar={cambiar} /> : enRecetas ? <Recetas filtros={filtros} cambiar={cambiar} />
+        : enAnotaciones ? <Privado><Anotaciones filtros={filtros} cambiar={cambiar} /></Privado> : (<>
 
       <div className="bib-filtros" data-abiertos={filtrosAbiertos}>
         <label className="campo bib-filtro bib-filtro-buscar">
@@ -177,7 +188,8 @@ export default function Fichero({ busqueda }) {
       <p className="bib-creditos">
         Datos y portadas de <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>,{' '}
         <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB</a>,{' '}
-        <a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a> y, en algunas
+        <a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a>,{' '}
+        <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a> y, en algunas
         fichas, <a href="https://rawg.io" target="_blank" rel="noopener noreferrer">RAWG</a>.
         Esta web usa la API de TMDB, pero TMDB no la respalda ni la certifica.
       </p>

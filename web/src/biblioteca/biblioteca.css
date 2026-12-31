@@ -839,6 +839,130 @@ a.bib-ficha:focus-visible {
   max-width: 12rem;
 }
 
+/* ---------------------------------------------------------------- anotaciones: fichas con apartados y casillas */
+
+.bib-casillas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bib-casillas label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.bib-casillas input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 4px 0 0;
+  accent-color: var(--regla);
+}
+
+.bib-casilla-texto,
+.bib-casilla-datos {
+  overflow-wrap: anywhere;
+}
+
+.bib-casilla-datos {
+  display: block;
+  padding-left: 26px;
+  color: var(--tinta-suave);
+}
+
+.bib-casilla-hecha .bib-casilla-texto {
+  color: var(--tinta-suave);
+  text-decoration: line-through;
+}
+
+.bib-apuntar-linea {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bib-apuntar .bib-apuntar-linea {
+  height: 48px; /* dos renglones, para no descuadrar el rayado */
+}
+
+.bib-apuntar-linea input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bib-apuntar input,
+.bib-elementos-editor input,
+.bib-apartado-editor > textarea {
+  font: inherit;
+  font-family: var(--maquina);
+  color: var(--tinta);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--filete);
+  border-radius: 0;
+  padding: 5px 2px;
+}
+
+.bib-apartado-editor > textarea {
+  border: 1px solid var(--filete);
+  padding: 6px 8px;
+}
+
+.bib-regalo-datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr;
+  gap: 8px 12px;
+  margin-top: 4px;
+}
+
+.bib-regalo-datos input {
+  min-width: 0;
+  width: 100%;
+}
+
+.bib-regalado {
+  grid-column: 1 / -1;
+}
+
+.bib-regalado input {
+  width: auto;
+}
+
+.bib-apartado-editor {
+  margin: 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 2px solid var(--regla);
+  min-width: 0;
+}
+
+.bib-apartado-editor textarea {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.bib-elementos-editor {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.bib-apartado-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 10px 0 0;
+}
+
+.bib-buscar-que {
+  margin-bottom: 10px;
+}
+
 /* ---------------------------------------------------------------- móvil */
 
 @media (max-width: 720px) {
@@ -917,6 +1041,13 @@ a.bib-ficha:focus-visible {
     min-width: 0;
   }
 
+  .bib-regalo-datos {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bib-regalo-datos input[type="url"] {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ---------------------------------------------------------------- sitios en tableta y móvil */
